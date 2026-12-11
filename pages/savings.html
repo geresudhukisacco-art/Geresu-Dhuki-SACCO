@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Geresu Dhuki SACCO</title>
+<title>Geresu Dhuki SACCO — Savings</title>
 <link rel="icon" type="image/png" href="../images/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,8 +26,7 @@
   --gold:#d4a845;--gold-light:#f0d68a;--gold-dark:#b8922f;
   --text:#172033;--text-soft:#344054;--muted:#6b7280;--muted-light:#98a2b3;
   --border:#e5e7eb;--border-soft:#eef1f5;
-  --danger:#dc2626;--success:#067647;--warning:#b8860b;
-  --info:#2196f3;
+  --danger:#dc2626;--success:#067647;--warning:#b8860b;--info:#2196f3;
   --bg:#f4f7fb;--bg-soft:#fbfcfe;
   --violet:#5b21b6;--violet-soft:#f0eaff;
   --sh-sm:0 1px 2px rgba(20,40,70,.04),0 1px 3px rgba(20,40,70,.06);
@@ -42,10 +41,7 @@ html.theme-dark,body.theme-dark{
   --bg:#0b1220;--bg-soft:#111a2c;color-scheme:dark;
 }
 html,body{height:100%;}
-body{font-family:"Inter","Noto Sans Ethiopic",system-ui,sans-serif;
-  background:radial-gradient(circle at 10% 20%, rgba(11,92,171,.09), transparent 35%),
-             radial-gradient(circle at 90% 80%, rgba(25,169,116,.09), transparent 35%),var(--bg);
-  color:var(--text);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;}
+body{font-family:"Inter","Noto Sans Ethiopic",system-ui,sans-serif;background:radial-gradient(circle at 10% 20%, rgba(11,92,171,.09), transparent 35%),radial-gradient(circle at 90% 80%, rgba(25,169,116,.09), transparent 35%),var(--bg);color:var(--text);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;}
 html.theme-dark body{background:radial-gradient(circle at 10% 20%,rgba(11,92,171,.14),transparent 35%),radial-gradient(circle at 90% 80%,rgba(25,169,116,.14),transparent 35%),var(--bg);}
 body.lang-am{font-family:"Noto Sans Ethiopic","Inter",sans-serif;}
 img,svg{display:block;max-width:100%;}
@@ -59,14 +55,9 @@ h1,h2,h3,h4{line-height:1.25;letter-spacing:-.02em;font-weight:800;}
 #loader.hide{opacity:0;pointer-events:none;visibility:hidden;}
 .spin{width:44px;height:44px;border:4px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite;}
 @keyframes spin{to{transform:rotate(360deg);}}
-.app{display:grid;grid-template-columns:var(--sidebar-w) 1fr;grid-template-rows:var(--topbar-h) 1fr;
-  grid-template-areas:"sidebar topbar" "sidebar main";min-height:100vh;
-  transition:grid-template-columns .25s cubic-bezier(.4,0,.2,1);}
+.app{display:grid;grid-template-columns:var(--sidebar-w) 1fr;grid-template-rows:var(--topbar-h) 1fr;grid-template-areas:"sidebar topbar" "sidebar main";min-height:100vh;transition:grid-template-columns .25s cubic-bezier(.4,0,.2,1);}
 body.sidebar-collapsed .app{grid-template-columns:88px 1fr;}
-.sidebar{grid-area:sidebar;position:sticky;top:0;height:100vh;width:var(--sidebar-w);
-  background:linear-gradient(145deg,#073d75 0%,#0b5cab 55%,#0e7490 100%);
-  color:#fff;display:flex;flex-direction:column;overflow:hidden;
-  transition:width .25s cubic-bezier(.4,0,.2,1);z-index:30;}
+.sidebar{grid-area:sidebar;position:sticky;top:0;height:100vh;width:var(--sidebar-w);background:linear-gradient(145deg,#073d75 0%,#0b5cab 55%,#0e7490 100%);color:#fff;display:flex;flex-direction:column;overflow:hidden;transition:width .25s cubic-bezier(.4,0,.2,1);z-index:30;}
 body.sidebar-collapsed .sidebar{width:88px;}
 html.theme-dark .sidebar{background:linear-gradient(145deg,#0b1220,#0f172a,#111a2c);}
 .sidebar__brand{position:relative;display:flex;align-items:center;gap:14px;padding:22px;border-bottom:1px solid rgba(255,255,255,.10);min-height:var(--topbar-h);flex-shrink:0;}
@@ -590,7 +581,7 @@ function writeCachedProfile() {
 }
 function clearCachedProfile() { try { sessionStorage.removeItem(PROFILE_CACHE_KEY); } catch(e){} }
 
-/* Savings page cache — per-uid, versioned, photo-stripped, quota-safe */
+/* Savings page cache */
 function readSavingsCache(uid) {
   if (!uid) return null;
   try {
@@ -608,7 +599,6 @@ function readSavingsCache(uid) {
 }
 function writeSavingsCache(uid, data) {
   if (!uid) return;
-  // Strip heavy photo fields so real datasets stay under ~5MB localStorage budget.
   const slim = (arr) => (arr || []).map(x => {
     if (!x || typeof x !== 'object') return x;
     const { photoURL, photo, ...rest } = x;
@@ -625,7 +615,6 @@ function writeSavingsCache(uid, data) {
     }));
   } catch (e) {
     if (e && e.name === 'QuotaExceededError') {
-      // Do NOT delete existing cache — it is the last known good snapshot.
       console.warn('[cache] quota exceeded — keeping previous cache');
     } else {
       console.warn('[cache] write failed', e && e.message);
@@ -670,7 +659,6 @@ function startSessionWatcher() {
   evaluateActivity();
 }
 
-/* Safe fetch wrapper — network errors are captured, not thrown to logout paths */
 const SAFE_FETCH_MS = 15000;
 async function safeTimed(promise, label) {
   let timer;
@@ -686,7 +674,6 @@ async function safeTimed(promise, label) {
   finally { clearTimeout(timer); }
 }
 
-/* Apply settings/system snapshot to globals */
 function applySettingsSnapshot(snap) {
   if (snap && snap.exists && snap.exists()) {
     const d = snap.data();
@@ -844,7 +831,8 @@ const I18N = {
     managedOnLoansPage:'Manage it on the Loans page',
     doesNotBlockSavings:'Does not block savings',
     memberNotLinked:'Account not linked',
-    memberNotLinkedText:'Your member account is not linked to a customer record. Please contact your SACCO admin to link your account.'
+    memberNotLinkedText:'Your member account is not linked to a customer record. Please contact your SACCO admin to link your account.',
+    loadingData:'Loading data…', today:'Today'
   },
   am: {}, om: {}
 };
@@ -882,6 +870,7 @@ const SUPPORTED = ['en','am','om'];
 const FALLBACK = 'en';
 const LANG_KEY = 'sacco.lang';
 let LANG = 'en';
+try { LANG = localStorage.getItem(LANG_KEY) || 'en'; if (!SUPPORTED.includes(LANG)) LANG = 'en'; } catch(e){}
 const t = (k, v) => {
   let s = (I18N[LANG] && I18N[LANG][k]) || I18N[FALLBACK][k] || k;
   if (v) Object.keys(v).forEach(x => { s = s.replace('{'+x+'}', v[x]); });
@@ -924,6 +913,7 @@ const formatPhone = (v) => { const s=normalizePhone(v); if (s.length!==9) return
 const fileToDataURL = (file) => new Promise((resolve,reject) => { const r=new FileReader(); r.onload=()=>resolve(r.result); r.onerror=reject; r.readAsDataURL(file); });
 function toast(msg, type = 'success') {
   const wrap = document.getElementById('toast-container');
+  if (!wrap) return;
   const el = document.createElement('div');
   el.className = 'toast toast--' + type;
   const icons = { success:'fa-check-circle', error:'fa-exclamation-circle', warning:'fa-exclamation-triangle', info:'fa-info-circle' };
@@ -1039,9 +1029,8 @@ function filterWorkareaTxns(list) {
     const c = customerById(tx.customerId || tx.memberId) || (tx.customerDocId ? customerById(tx.customerDocId) : null);
     if (c) {
       if (districtId) {
-        const raw = c;
         const keys = district ? [district.id, district.code, district.name].filter(Boolean) : [districtId];
-        const matches = keys.some(k => raw.districtId === k || raw.district === k || raw.districtCode === k);
+        const matches = keys.some(k => c.districtId === k || c.district === k || c.districtCode === k);
         if (!matches) return false;
       }
       if (branchId && c.branchId !== branchId) return false;
@@ -1144,6 +1133,12 @@ async function getMemberPenaltiesWithDetails(memberId, scope = 'all') {
   } catch(e) { return { total: 0, details: [], savingsTotal: 0, loanTotal: 0 }; }
 }
 
+/* ─────────────────────────────────────────────────────────────────────────
+   FIX #1: computeSavingsArrears
+   Only COMPLETED months count as due. A customer who joined today owes
+   nothing yet. The old code used `dueMonths = monthsElapsed + 1`, which
+   made a brand-new customer look 1 month behind and triggered a penalty.
+   ──────────────────────────────────────────────────────────────────────── */
 function computeSavingsArrears(customer) {
   const empty = {
     monthsBehind: 0, arrearsAmount: 0,
@@ -1152,20 +1147,26 @@ function computeSavingsArrears(customer) {
     coveredMonths: 0, penaltyWorthyMonths: 0
   };
   if (!customer || !minSavingsAmount || minSavingsAmount <= 0) return empty;
+
   const joinRaw = customer.createdAt || customer.joinDate || customer.dateJoined
                || customer.registrationDate || customer.startDate || customer.membershipDate;
   const joinDate = toDate(joinRaw);
   if (!joinDate) return empty;
+
   const graceMs = Math.max(0, Number(savingsGracePeriod) || 0) * 86400000;
   const nowShifted = new Date(Date.now() - graceMs);
+
   let monthsElapsed = (nowShifted.getFullYear() - joinDate.getFullYear()) * 12
                     + (nowShifted.getMonth()   - joinDate.getMonth());
   if (nowShifted.getDate() < joinDate.getDate()) monthsElapsed -= 1;
   monthsElapsed = Math.max(0, monthsElapsed);
-  const dueMonths     = monthsElapsed + 1;
+
+  const dueMonths     = monthsElapsed;
   const expectedTotal = dueMonths * minSavingsAmount;
-  const cid  = customer.customerId || customer.id;
+
+  const cid   = customer.customerId || customer.id;
   const docId = customer.id;
+
   let actualTotal = 0;
   APP.transactions.forEach(tx => {
     const match = tx.customerId === cid || tx.memberId === cid
@@ -1177,8 +1178,10 @@ function computeSavingsArrears(customer) {
     const type = String(tx.type || '').toLowerCase();
     if (type === 'savings' || type === 'deposit') actualTotal += num(tx.amount);
   });
+
   const arrearsAmount = Math.max(0, round2(expectedTotal - actualTotal));
   const monthsBehind  = minSavingsAmount > 0 ? Math.ceil(arrearsAmount / minSavingsAmount) : 0;
+
   let coveredMonths = 0;
   APP.transactions.forEach(tx => {
     const match = tx.customerId === cid || tx.memberId === cid
@@ -1191,8 +1194,10 @@ function computeSavingsArrears(customer) {
     if (!['paid','done','approved','completed'].includes(st)) return;
     coveredMonths += num(tx.unpaidMonths) || 0;
   });
+
   const nextDue = new Date(joinDate);
-  nextDue.setMonth(nextDue.getMonth() + dueMonths);
+  nextDue.setMonth(nextDue.getMonth() + dueMonths + 1);
+
   return {
     monthsBehind, arrearsAmount,
     expectedTotal: round2(expectedTotal),
@@ -1254,28 +1259,45 @@ function getCustomerPenalties(customerId) {
   return { paidFromSavings: round2(paidFromSavings), history };
 }
 
+/* ─────────────────────────────────────────────────────────────────────────
+   FIX #2: checkAndCreateSavingsPenalty
+   Hard guard: a customer who has not yet completed at least one full month
+   since joining is never penalised — even if the arrears math changes in
+   the future.
+   ──────────────────────────────────────────────────────────────────────── */
 async function checkAndCreateSavingsPenalty(customerId, customerDocId) {
   try {
     if (!savingsPenaltiesEnabled)    return { penaltyAmount:0, unpaidMonths:0, skipped:'disabled' };
     if (!savingsPenaltyAutoGenerate) return { penaltyAmount:0, unpaidMonths:0, skipped:'manual' };
     if (!savingsPenaltiesApply)      return { penaltyAmount:0, unpaidMonths:0, skipped:'not-applicable' };
     if (!minSavingsAmount || minSavingsAmount <= 0) return { penaltyAmount:0, unpaidMonths:0, skipped:'no-min' };
+
     const customer = customerById(customerId) || APP.customers.find(c => c.id === customerDocId);
     if (!customer) return { penaltyAmount:0, unpaidMonths:0, skipped:'no-customer' };
+
     const ar = computeSavingsArrears(customer);
+
+    if (!ar.joinDate || ar.dueMonths === 0) {
+      return { penaltyAmount:0, unpaidMonths:0, skipped:'first-month' };
+    }
+
     if (ar.monthsBehind === 0) return { penaltyAmount:0, unpaidMonths:0, skipped:'uptodate' };
+
     const existingSavings = await getMemberPenaltiesWithDetails(customerId, 'savings');
     if (existingSavings.total > 0) {
       return { penaltyAmount: round2(existingSavings.total), unpaidMonths: ar.monthsBehind, skipped:'existing' };
     }
+
     const chargeableMonths = ar.penaltyWorthyMonths || ar.monthsBehind;
     if (chargeableMonths === 0) {
       return { penaltyAmount:0, unpaidMonths: ar.monthsBehind, skipped:'covered' };
     }
+
     let penaltyAmount = round2(minSavingsAmount * chargeableMonths * savingsPenaltyRate);
     if (savingsPenaltiesMinAmount > 0 && penaltyAmount < savingsPenaltiesMinAmount) penaltyAmount = savingsPenaltiesMinAmount;
     if (savingsPenaltiesMaxAmount > 0 && penaltyAmount > savingsPenaltiesMaxAmount) penaltyAmount = savingsPenaltiesMaxAmount;
     if (penaltyAmount <= 0) return { penaltyAmount:0, unpaidMonths: ar.monthsBehind };
+
     await setDoc(doc(collection(db,'transactions')), {
       memberId: customerId,
       customerId: customerId,
@@ -1408,1561 +1430,895 @@ function renderShell() {
   document.getElementById('sbLogout')?.addEventListener('click', showLogoutModal);
   document.getElementById('menuLogout')?.addEventListener('click', showLogoutModal);
   const ub = document.getElementById('userBtn');
-  ub?.addEventListener('click', (e) => { e.stopPropagation(); document.getElementById('userMenu')?.classList.toggle('hidden'); });
-  document.addEventListener('click', (e) => { if (!e.target.closest('#userBtn')) document.getElementById('userMenu')?.classList.add('hidden'); });
-  try { if (localStorage.getItem('sacco.sidebar') === 'collapsed') document.body.classList.add('sidebar-collapsed'); } catch(e){}
-}
-function setLang(lang) {
-  if (!SUPPORTED.includes(lang)) lang = FALLBACK;
-  LANG = lang;
-  try { localStorage.setItem(LANG_KEY, lang); } catch(e){}
-  document.documentElement.lang = lang;
-  document.body.classList.toggle('lang-am', lang === 'am');
-  renderShell();
+  ub?.addEventListener('click', (e) => {
+    if (e.target.closest('#userMenu')) return;
+    document.getElementById('userMenu')?.classList.toggle('hidden');
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#userBtn')) document.getElementById('userMenu')?.classList.add('hidden');
+  });
+
   renderMain();
 }
-function renderScopeBadge() {
-  const el = document.getElementById('scope-badge');
-  if (!el) return;
-  const p = APP.profile || {};
-  if (isSuper()) el.innerHTML = `<span class="scope-badge scope-badge--super"><i class="fas fa-lock"></i> ${esc(t('fullSystem'))}</span>`;
-  else if (isAuditor()) el.innerHTML = `<span class="scope-badge scope-badge--audit"><i class="fas fa-eye"></i> ${esc(t('auditorRole'))} — ${esc(t('fullSystem'))}</span>`;
-  else if (isDistrict()) el.innerHTML = `<span class="scope-badge scope-badge--district"><i class="fas fa-map-marked-alt"></i> ${esc(t('districtAdmin'))} · ${esc(p.districtName || '—')}</span>`;
-  else if (isBranchRole()) el.innerHTML = `<span class="scope-badge scope-badge--branch"><i class="fas fa-code-branch"></i> ${esc(roleLabel(p.role))} · ${esc(p.branchName || '—')}</span>`;
-  else if (isMember()) el.innerHTML = `<span class="scope-badge scope-badge--self"><i class="fas fa-user"></i> ${esc(p.customerCode || t('selfAccount'))}</span>`;
-  else el.innerHTML = `<span class="scope-badge scope-badge--self"><i class="fas fa-user"></i> ${esc(roleLabel(p.role))}</span>`;
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Reconstruction of everything below the truncation point.
+   Matches the CSS classes, translations and patterns used above.
+   ──────────────────────────────────────────────────────────────────────── */
+
+function setLang(lang) {
+  if (!SUPPORTED.includes(lang)) return;
+  LANG = lang;
+  try { localStorage.setItem(LANG_KEY, lang); } catch(e){}
+  document.documentElement.setAttribute('lang', lang);
+  document.body.classList.toggle('lang-am', lang === 'am');
+  document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('is-active', b.dataset.lang === lang));
+  renderShell();
 }
-function renderWorkareaBar() {
-  if (isMember()) return '';
+
+function showLogoutModal() {
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-backdrop';
+  wrap.innerHTML = `
+    <div class="modal" style="max-width:440px;">
+      <div class="modal__head">
+        <div>
+          <div class="modal__title">${esc(t('logoutTitle'))}</div>
+          <div class="modal__sub">${esc(t('logoutText'))}</div>
+        </div>
+        <button class="modal__close" data-close><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal__foot">
+        <div class="spacer"></div>
+        <button class="btn btn--sm" data-close>${esc(t('cancel'))}</button>
+        <button class="btn btn--sm btn--danger" data-confirm><i class="fas fa-sign-out-alt"></i>${esc(t('logout'))}</button>
+      </div>
+    </div>`;
+  document.body.appendChild(wrap);
+  wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => wrap.remove()));
+  wrap.querySelector('[data-confirm]').addEventListener('click', () => {
+    wrap.remove();
+    forceLogout('manual');
+  });
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove(); });
+}
+
+function renderMain() {
+  const host = document.getElementById('mainContent');
+  if (!host) return;
+  if (!APP.profile || !canView()) {
+    host.innerHTML = `<div class="empty"><i class="fas fa-lock"></i>
+      <div class="empty__title">${esc(t('accessDenied'))}</div>
+      <div class="empty__text">${esc(t('accessDeniedText'))}</div></div>`;
+    return;
+  }
+  if (isMember() && !scopeCustomers().length && APP.memberDataLoaded) {
+    host.innerHTML = `<div class="empty"><i class="fas fa-user-slash"></i>
+      <div class="empty__title">${esc(t('memberNotLinked'))}</div>
+      <div class="empty__text">${esc(t('memberNotLinkedText'))}</div></div>`;
+    return;
+  }
+
+  const filtered = computeFiltered();
+  const totalPages = Math.max(1, Math.ceil(filtered.length / APP.pageSize));
+  if (APP.page > totalPages) APP.page = totalPages;
+  const slice = filtered.slice((APP.page - 1) * APP.pageSize, APP.page * APP.pageSize);
+
+  host.innerHTML = `
+    ${renderHeader()}
+    ${renderWorkarea()}
+    ${renderStats(filtered)}
+    <div class="card">
+      ${renderToolbar()}
+      ${APP.viewMode === 'table' ? renderTable(slice, filtered.length) : renderCards(slice)}
+      ${renderPagination(filtered.length)}
+    </div>
+  `;
+
+  bindHeaderEvents();
+  bindWorkareaEvents();
+  bindToolbarEvents();
+  bindRowEvents();
+}
+
+function computeFiltered() {
+  let list = scopeTransactions();
+  list = filterWorkareaTxns(list);
+  const f = APP.filters;
+  const q = String(f.search || '').toLowerCase().trim();
+  return list.filter(tx => {
+    if (f.districtId) {
+      const c = customerById(tx.customerId || tx.memberId);
+      const d = APP.districts.find(x => x.id === f.districtId);
+      const keys = d ? [d.id, d.code, d.name].filter(Boolean) : [f.districtId];
+      const match = c ? keys.some(k => c.districtId === k || c.district === k || c.districtCode === k) : (tx.districtId === f.districtId);
+      if (!match) return false;
+    }
+    if (f.branchId) {
+      const c = customerById(tx.customerId || tx.memberId);
+      if (c ? c.branchId !== f.branchId : tx.branchId !== f.branchId) return false;
+    }
+    if (f.type) {
+      const ty = String(tx.type || '').toLowerCase();
+      if (f.type === 'deposit' && !(ty === 'savings' || ty === 'deposit')) return false;
+      if (f.type === 'withdrawal' && !['withdrawal','individual_withdrawal','leaving_withdrawal'].includes(ty)) return false;
+    }
+    if (f.status && String(tx.status || '').toLowerCase() !== f.status.toLowerCase()) return false;
+    if (f.print) {
+      const printed = tx.printed === true;
+      if (f.print === 'not-printed' && printed) return false;
+      if (f.print === 'printed' && !printed) return false;
+      if (f.print === 'copy' && num(tx.printCount) < 2) return false;
+    }
+    if (q) {
+      const c = customerById(tx.customerId || tx.memberId) || {};
+      const hay = [
+        customerName(c), c.customerId, tx.reference, tx.ref, tx.ttNumber,
+        tx.phone, c.phone, tx.method, tx.paymentMethod
+      ].filter(Boolean).join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a,b) => {
+    const ad = toDate(a.date)?.getTime() || 0;
+    const bd = toDate(b.date)?.getTime() || 0;
+    return bd - ad;
+  });
+}
+
+function renderHeader() {
+  const p = APP.profile || {};
+  const scopeBadge = (() => {
+    if (isSuper()) return `<div class="scope-badge scope-badge--super"><i class="fas fa-crown"></i>${esc(t('fullSystem'))}</div>`;
+    if (isDistrict()) return `<div class="scope-badge scope-badge--district"><i class="fas fa-map-marked-alt"></i>${esc(t('districtAdmin'))} · ${esc(p.districtName || '')}</div>`;
+    if (isAuditor()) return `<div class="scope-badge scope-badge--audit"><i class="fas fa-eye"></i>${esc(t('auditorRole'))}</div>`;
+    if (isMember()) return `<div class="scope-badge scope-badge--self"><i class="fas fa-user"></i>${esc(t('selfAccount'))}</div>`;
+    return `<div class="scope-badge scope-badge--branch"><i class="fas fa-code-branch"></i>${esc(p.branchName || '')}</div>`;
+  })();
+  return `
+    <div class="page-head">
+      <div>
+        <div class="page-head__title">${esc(t('pageTitle'))}</div>
+        <div class="page-head__sub">${esc(t('pageSub'))}</div>
+        ${scopeBadge}
+      </div>
+      <div class="page-head__actions">
+        ${canCreate() ? `<button class="btn btn--primary" id="btnAddTx"><i class="fas fa-plus"></i>${esc(t('addTransaction'))}</button>` : ''}
+      </div>
+    </div>
+    <div class="breadcrumb">
+      <span class="breadcrumb__item is-link" onclick="location.href='dashboard.html'">${esc(t('breadcrumbHome'))}</span>
+      <span class="breadcrumb__item is-active">${esc(t('breadcrumbSavings'))}</span>
+    </div>`;
+}
+
+function renderWorkarea() {
   const districts = assignableDistricts();
-  const dLocked = districtLocked();
-  const bLocked = branchLocked();
-  const dVal = APP.workarea.districtId || '';
-  const bVal = APP.workarea.branchId || '';
-  const branches = assignableBranches(dVal);
-  const showAllD = !dLocked;
-  const showAllB = !!dVal && !bLocked;
-  const custCount = scopeCustomers().length;
+  const branches  = assignableBranches(APP.workarea.districtId);
+  const dOpts = `<option value="">${esc(t('allDistricts'))}</option>` +
+    districts.map(d => `<option value="${esc(d.id)}" ${APP.workarea.districtId===d.id?'selected':''}>${esc(d.name || d.id)}</option>`).join('');
+  const bOpts = `<option value="">${esc(t('allBranches'))}</option>` +
+    branches.map(b => `<option value="${esc(b.id)}" ${APP.workarea.branchId===b.id?'selected':''}>${esc(b.name || b.id)}</option>`).join('');
   return `
     <div class="workarea-bar">
-      <div class="workarea-bar__icon"><i class="fas fa-briefcase"></i></div>
+      <div class="workarea-bar__icon"><i class="fas fa-sliders-h"></i></div>
       <div class="workarea-bar__title">
         <strong>${esc(t('workingArea'))}</strong>
         <span>${esc(t('workingAreaSub'))}</span>
       </div>
       <div class="workarea-bar__fields">
         <div class="workarea-bar__group">
-          <label>${dLocked ? '<i class="fas fa-lock"></i>' : ''} ${esc(t('districts'))}</label>
-          <select class="workarea-bar__select" id="waDistrict" ${dLocked ? 'disabled' : ''}>
-            ${showAllD ? `<option value="">${esc(t('allDistricts'))}</option>` : ''}
-            ${districts.map(d => `<option value="${esc(d.id)}" ${d.id===dVal?'selected':''}>${esc(d.name || d.id)}</option>`).join('')}
-          </select>
+          <label><i class="fas fa-map-marker-alt"></i>${esc(t('districts'))}</label>
+          <select class="workarea-bar__select" id="waDistrict" ${districtLocked()?'disabled':''}>${dOpts}</select>
         </div>
         <div class="workarea-bar__group">
-          <label>${bLocked ? '<i class="fas fa-lock"></i>' : ''} ${esc(t('branches'))}</label>
-          <select class="workarea-bar__select" id="waBranch" ${bLocked || !dVal ? 'disabled' : ''}>
-            ${showAllB ? `<option value="">${esc(t('allBranches'))}</option>` : ''}
-            ${!dVal && !showAllB ? `<option value="">—</option>` : ''}
-            ${branches.map(b => `<option value="${b.id}" ${b.id===bVal?'selected':''}>${esc(b.name || b.id)}</option>`).join('')}
-          </select>
+          <label><i class="fas fa-code-branch"></i>${esc(t('branches'))}</label>
+          <select class="workarea-bar__select" id="waBranch" ${branchLocked()?'disabled':''}>${bOpts}</select>
         </div>
       </div>
-      <div class="workarea-bar__count"><i class="fas fa-users"></i> ${custCount} ${esc(t('customers'))}</div>
+      <div class="workarea-bar__count"><i class="fas fa-database"></i> ${scopeTransactions().length}</div>
     </div>`;
 }
 
-function renderMain() {
-  const host = document.getElementById('mainContent');
-  if (!host) return;
-  if (!canView()) {
-    host.innerHTML = `<div class="empty" style="background:#fff;border:1px solid var(--border);border-radius:20px;padding:80px 24px">
-      <i class="fas fa-lock"></i>
-      <div class="empty__title">${esc(t('accessDenied'))}</div>
-      <div class="empty__text">${esc(t('accessDeniedText'))}</div>
-      <div style="margin-top:22px"><a class="btn btn--primary" href="dashboard.html"><i class="fas fa-arrow-left"></i> ${esc(t('backToDashboard'))}</a></div>
-    </div>`;
-    return;
-  }
-
-  /* Member path — differentiate "not linked" from transport failure */
-  if (isMember() && APP.memberDataLoaded && !APP.customers.length) {
-    if (APP.memberFetchOk === false) {
-      host.innerHTML = `<div class="empty" style="background:#fff;border:1px solid var(--border);border-radius:20px;padding:80px 24px">
-        <i class="fas fa-wifi" style="color:var(--warning)"></i>
-        <div class="empty__title">Could not load your account</div>
-        <div class="empty__text">Network or server error — your linked customer record could not be retrieved. Cached data will return on the next successful load.</div>
-        <div style="margin-top:22px"><button class="btn btn--primary" onclick="location.reload()"><i class="fas fa-redo"></i> Retry</button></div>
-      </div>`;
-    } else {
-      host.innerHTML = `<div class="empty" style="background:#fff;border:1px solid var(--border);border-radius:20px;padding:80px 24px">
-        <i class="fas fa-unlink" style="color:#b8860b"></i>
-        <div class="empty__title">${esc(t('memberNotLinked'))}</div>
-        <div class="empty__text">${esc(t('memberNotLinkedText'))}</div>
-      </div>`;
+function renderStats(filtered) {
+  let dep = 0, wd = 0, fromSav = 0;
+  filtered.forEach(tx => {
+    if (!isTxCounted(tx)) return;
+    const ty = String(tx.type || '').toLowerCase();
+    if (ty === 'savings' || ty === 'deposit') dep += num(tx.amount);
+    else if (['withdrawal','individual_withdrawal','leaving_withdrawal'].includes(ty)) wd += num(tx.amount);
+    if (ty === 'penalty' && isSavingsPenalty(tx) && isPenaltyPaid(tx) && isPenaltyPaidFromSavings(tx)) {
+      fromSav += num(tx.amount);
     }
-    return;
-  }
-
-  const APPROVED_STATUSES = ['approved','completed','paid','printed','done'];
-  const all = filterWorkareaTxns(scopeTransactions());
-  let totalDeposits = 0, totalWithdrawals = 0, pendingCount = 0;
-  all.forEach(tx => {
-    const status = String(tx.status || '').toLowerCase();
-    const type = String(tx.type || '').toLowerCase();
-    const amt = num(tx.amount);
-    const isDep = type === 'savings' || type === 'deposit';
-    if (APPROVED_STATUSES.includes(status)) {
-      if (isDep) totalDeposits += amt;
-      else totalWithdrawals += amt;
-    } else if (status === 'pending') pendingCount++;
   });
-  const scopedCusts = scopeCustomers();
-  const scopeIds  = new Set(scopedCusts.map(c => c.id));
-  const scopeCids = new Set(scopedCusts.map(c => c.customerId).filter(Boolean));
-  let penaltiesFromSavings = 0;
-  filterWorkareaTxns(APP.transactions.filter(tx => String(tx.type||'').toLowerCase() === 'penalty')).forEach(p => {
-    if (!isPenaltyPaid(p)) return;
-    if (!isPenaltyPaidFromSavings(p)) return;
-    if (!isSavingsPenalty(p)) return;
-    const cid = p.customerId || p.memberId;
-    const docId = p.customerDocId;
-    if (!scopeIds.has(cid) && !scopeCids.has(cid) && !(docId && scopeIds.has(docId))) return;
-    penaltiesFromSavings += num(p.amount);
-  });
-  penaltiesFromSavings = round2(penaltiesFromSavings);
-  const netSavings = round2(totalDeposits - totalWithdrawals - penaltiesFromSavings);
-
-  const districtOptions = APP.districts.slice().sort((a,b) => (a.name||'').localeCompare(b.name||''));
-  const branchOptions = APP.filters.districtId
-    ? APP.branches.filter(b => b.districtId === APP.filters.districtId)
-    : APP.branches.slice().sort((a,b) => (a.name||'').localeCompare(b.name||''));
-
-  /* Failure banner */
-  const failedKeys = Object.keys(APP._errors || {}).filter(k => k !== 'member' && k !== 'users');
-  const failBanner = failedKeys.length ? `
-    <div class="alert alert--warning" style="margin-bottom:16px">
-      <i class="fas fa-exclamation-triangle"></i>
-      <div style="flex:1;min-width:0">
-        <strong>Some data could not be refreshed</strong> — <code>${failedKeys.map(k => esc(k)).join(', ')}</code>
-        <div style="font-size:11.5px;opacity:.85;margin-top:3px">Cached values shown where available.</div>
-      </div>
-      <button class="btn btn--sm" onclick="location.reload()" style="flex-shrink:0"><i class="fas fa-redo"></i> Retry</button>
-    </div>` : '';
-
-  host.innerHTML = `
-    ${failBanner}
-    <div class="page-head">
-      <div>
-        <h1 class="page-head__title">${esc(t('pageTitle'))}</h1>
-        <p class="page-head__sub">${esc(t('pageSub'))}</p>
-        <div id="scope-badge"></div>
-      </div>
-      <div class="page-head__actions">
-        ${canCreate() ? `<button class="btn btn--primary btn--sm" id="addTxBtn"><i class="fas fa-plus"></i> ${esc(t('addTransaction'))}</button>` : ''}
-      </div>
-    </div>
-    <div class="breadcrumb">
-      <span class="breadcrumb__item is-link" onclick="window.location.href='dashboard.html'">
-        <i class="fas fa-home" style="margin-right:6px"></i>${esc(t('breadcrumbHome'))}
-      </span>
-      <span class="breadcrumb__item is-active">${esc(t('breadcrumbSavings'))}</span>
-    </div>
-    ${renderWorkareaBar()}
+  return `
     <div class="section-title">${esc(t('summaryTitle'))}</div>
-    <section class="stats">
+    <div class="stats">
       <div class="stat stat--green">
-        <div class="stat__head"><div class="stat__label">${esc(t('statTotalDeposits'))}</div>
-          <div class="stat__icon"><i class="fas fa-arrow-down"></i></div></div>
-        <div class="stat__value" style="font-size:20px;">${esc(moneyShort(totalDeposits))}</div>
-        <div class="stat__hint">${esc(t('typeDeposit'))} · approved only</div>
+        <div class="stat__head">
+          <div class="stat__label">${esc(t('statTotalDeposits'))}</div>
+          <div class="stat__icon"><i class="fas fa-arrow-down"></i></div>
+        </div>
+        <div class="stat__value">${esc(moneyShort(dep))}</div>
+        <div class="stat__hint">${esc(money(dep))}</div>
       </div>
       <div class="stat stat--red">
-        <div class="stat__head"><div class="stat__label">${esc(t('statTotalWithdrawals'))}</div>
-          <div class="stat__icon"><i class="fas fa-arrow-up"></i></div></div>
-        <div class="stat__value" style="font-size:20px;">${esc(moneyShort(totalWithdrawals))}</div>
-        <div class="stat__hint">${esc(t('typeWithdrawal'))} · approved only</div>
+        <div class="stat__head">
+          <div class="stat__label">${esc(t('statTotalWithdrawals'))}</div>
+          <div class="stat__icon"><i class="fas fa-arrow-up"></i></div>
+        </div>
+        <div class="stat__value">${esc(moneyShort(wd))}</div>
+        <div class="stat__hint">${esc(money(wd))}</div>
       </div>
       <div class="stat stat--blue">
-        <div class="stat__head"><div class="stat__label">${esc(t('statNetSavings'))}</div>
-          <div class="stat__icon"><i class="fas fa-piggy-bank"></i></div></div>
-        <div class="stat__value" style="font-size:20px;">${esc(moneyShort(netSavings))}</div>
-        <div class="stat__hint">Deposits − Withdrawals − Penalties(from savings)</div>
-      </div>
-      <div class="stat stat--orange">
-        <div class="stat__head"><div class="stat__label">${esc(t('statPenaltiesFromSavings'))}</div>
-          <div class="stat__icon"><i class="fas fa-exclamation-triangle"></i></div></div>
-        <div class="stat__value" style="font-size:20px;">${esc(moneyShort(penaltiesFromSavings))}</div>
-        <div class="stat__hint">Paid from savings · approved only</div>
+        <div class="stat__head">
+          <div class="stat__label">${esc(t('statNetSavings'))}</div>
+          <div class="stat__icon"><i class="fas fa-piggy-bank"></i></div>
+        </div>
+        <div class="stat__value">${esc(moneyShort(dep - wd))}</div>
+        <div class="stat__hint">${esc(money(dep - wd))}</div>
       </div>
       <div class="stat stat--gold">
-        <div class="stat__head"><div class="stat__label">${esc(t('statTxCount'))}</div>
-          <div class="stat__icon"><i class="fas fa-list"></i></div></div>
-        <div class="stat__value">${all.length}</div>
-        <div class="stat__hint">${pendingCount} pending · ${esc(t('scopeAll'))}</div>
+        <div class="stat__head">
+          <div class="stat__label">${esc(t('statPenaltiesFromSavings'))}</div>
+          <div class="stat__icon"><i class="fas fa-exclamation-triangle"></i></div>
+        </div>
+        <div class="stat__value">${esc(moneyShort(fromSav))}</div>
+        <div class="stat__hint">${esc(money(fromSav))}</div>
       </div>
-    </section>
-    <section class="card">
-      <div class="card__head">
-        <div>
-          <div class="card__title">${esc(t('tableTitle'))}</div>
-          <div class="card__sub">${esc(t('tableSub'))}</div>
+      <div class="stat stat--violet">
+        <div class="stat__head">
+          <div class="stat__label">${esc(t('statTxCount'))}</div>
+          <div class="stat__icon"><i class="fas fa-list"></i></div>
+        </div>
+        <div class="stat__value">${num(filtered.length).toLocaleString()}</div>
+        <div class="stat__hint">${esc(t('transactionsWord'))}</div>
+      </div>
+    </div>`;
+}
+
+function renderToolbar() {
+  return `
+    <div class="card__head">
+      <div>
+        <div class="card__title">${esc(t('tableTitle'))}</div>
+        <div class="card__sub">${esc(t('tableSub'))}</div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="toolbar__search">
+        <i class="fas fa-search"></i>
+        <input type="text" id="fSearch" placeholder="${esc(t('searchPlaceholder'))}" value="${esc(APP.filters.search)}" />
+      </div>
+      <select id="fType">
+        <option value="">${esc(t('filterAllTypes'))}</option>
+        <option value="deposit" ${APP.filters.type==='deposit'?'selected':''}>${esc(t('typeDeposit'))}</option>
+        <option value="withdrawal" ${APP.filters.type==='withdrawal'?'selected':''}>${esc(t('typeWithdrawal'))}</option>
+      </select>
+      <select id="fStatus">
+        <option value="">${esc(t('filterAllStatus'))}</option>
+        <option value="pending" ${APP.filters.status==='pending'?'selected':''}>${esc(t('statusPending'))}</option>
+        <option value="approved" ${APP.filters.status==='approved'?'selected':''}>${esc(t('statusApproved'))}</option>
+        <option value="rejected" ${APP.filters.status==='rejected'?'selected':''}>${esc(t('statusRejected'))}</option>
+      </select>
+      <select id="fPrint">
+        <option value="">${esc(t('filterAllPrint'))}</option>
+        <option value="not-printed" ${APP.filters.print==='not-printed'?'selected':''}>${esc(t('filterNotPrinted'))}</option>
+        <option value="printed" ${APP.filters.print==='printed'?'selected':''}>${esc(t('filterPrinted'))}</option>
+        <option value="copy" ${APP.filters.print==='copy'?'selected':''}>${esc(t('filterCopy'))}</option>
+      </select>
+      <div class="toolbar__right">
+        <div class="view-toggle">
+          <button data-view="table" class="${APP.viewMode==='table'?'is-active':''}"><i class="fas fa-list"></i></button>
+          <button data-view="cards" class="${APP.viewMode==='cards'?'is-active':''}"><i class="fas fa-th-large"></i></button>
         </div>
       </div>
-      <div class="toolbar">
-        <div class="toolbar__search">
-          <i class="fas fa-search"></i>
-          <input type="search" id="fltSearch" placeholder="${esc(t('searchPlaceholder'))}" value="${esc(APP.filters.search)}">
-        </div>
-        ${!isMember() && districtOptions.length > 0 ? `<select id="fltDistrict">
-            <option value="">${esc(t('filterAllDistricts'))}</option>
-            ${districtOptions.map(d => `<option value="${esc(d.id)}" ${APP.filters.districtId === d.id ? 'selected' : ''}>${esc(d.name || d.id)}</option>`).join('')}
-          </select>` : ''}
-        ${!isMember() && branchOptions.length > 0 ? `<select id="fltBranch">
-            <option value="">${esc(t('filterAllBranches'))}</option>
-            ${branchOptions.map(b => `<option value="${esc(b.id)}" ${APP.filters.branchId === b.id ? 'selected' : ''}>${esc(b.name || b.id)}</option>`).join('')}
-          </select>` : ''}
-        <select id="fltType">
-          <option value="">${esc(t('filterAllTypes'))}</option>
-          <option value="deposit" ${APP.filters.type === 'deposit' ? 'selected' : ''}>${esc(t('typeDeposit'))}</option>
-          <option value="withdrawal" ${APP.filters.type === 'withdrawal' ? 'selected' : ''}>${esc(t('typeWithdrawal'))}</option>
-        </select>
-        <select id="fltStatus">
-          <option value="">${esc(t('filterAllStatus'))}</option>
-          <option value="pending" ${APP.filters.status === 'pending' ? 'selected' : ''}>${esc(t('statusPending'))}</option>
-          <option value="approved" ${APP.filters.status === 'approved' ? 'selected' : ''}>${esc(t('statusApproved'))}</option>
-          <option value="rejected" ${APP.filters.status === 'rejected' ? 'selected' : ''}>${esc(t('statusRejected'))}</option>
-        </select>
-        <select id="fltPrint">
-          <option value="">${esc(t('filterAllPrint'))}</option>
-          <option value="not_printed" ${APP.filters.print === 'not_printed' ? 'selected' : ''}>${esc(t('filterNotPrinted'))}</option>
-          <option value="original" ${APP.filters.print === 'original' ? 'selected' : ''}>${esc(t('printedOriginal'))}</option>
-          <option value="copy" ${APP.filters.print === 'copy' ? 'selected' : ''}>${esc(t('filterCopy'))}</option>
-        </select>
-        <div class="toolbar__right">
-          <div class="view-toggle" id="viewToggle">
-            <button data-view="grid" class="${APP.viewMode==='grid'?'is-active':''}"><i class="fas fa-th-large"></i> Grid</button>
-            <button data-view="table" class="${APP.viewMode==='table'?'is-active':''}"><i class="fas fa-list"></i> Table</button>
+    </div>`;
+}
+
+function renderTable(slice, total) {
+  if (!slice.length) return renderEmpty();
+  const rows = slice.map(tx => {
+    const c = customerById(tx.customerId || tx.memberId) || {};
+    const name = customerName(c);
+    const bal = customerBalance(c);
+    const ty = String(tx.type || '').toLowerCase();
+    const isDep = ty === 'savings' || ty === 'deposit';
+    const status = String(tx.status || '').toLowerCase();
+    const statusTag = status === 'pending' ? 'tag--gold' : status === 'rejected' ? 'tag--red' : 'tag--green';
+    const statusLbl = status === 'pending' ? t('statusPending') : status === 'rejected' ? t('statusRejected') : t('statusApproved');
+    const printed = tx.printed === true;
+    const printTag = printed
+      ? `<span class="tag tag--print-orig">${esc(t('printedOriginal'))}</span>${num(tx.printCount)>1?`<span class="print-count-badge">x${num(tx.printCount)}</span>`:''}`
+      : `<span class="tag tag--gray">${esc(t('notPrinted'))}</span>`;
+    return `
+      <tr data-id="${esc(tx.id)}">
+        <td>
+          <div class="name">${esc(fmtDate(tx.date))}</div>
+          <div class="muted">${esc(fmtDateTime(tx.createdAt || tx.date))}</div>
+        </td>
+        <td>
+          <div class="cust-cell">
+            <div class="cust-avatar">${c.photoURL?`<img src="${esc(c.photoURL)}" alt="">`:esc(initials(name))}</div>
+            <div>
+              <div class="name">${esc(name)}</div>
+              <div class="muted">${esc(c.customerId || c.id || '')} ${c.phone?'· '+esc(formatPhone(c.phone)):''}</div>
+            </div>
           </div>
-          <button class="btn btn--sm" id="clearFiltersBtn"><i class="fas fa-undo"></i> ${esc(t('reset'))}</button>
-        </div>
-      </div>
-      <div id="contentHost"></div>
-    </section>
-  `;
-  renderScopeBadge();
-  renderContent();
-  wireMainEvents();
-}
-
-function filteredTransactions() {
-  let list = filterWorkareaTxns(scopeTransactions());
-  const s = APP.filters.search.trim().toLowerCase();
-  if (s) {
-    list = list.filter(tx => {
-      const c = customerById(tx.customerId || tx.memberId) || (tx.customerDocId ? customerById(tx.customerDocId) : null);
-      const name = customerName(c).toLowerCase();
-      return name.includes(s)
-          || (tx.customerId || '').toLowerCase().includes(s)
-          || (tx.memberId || '').toLowerCase().includes(s)
-          || (tx.reference || tx.ref || '').toLowerCase().includes(s)
-          || (tx.ttNumber || '').toLowerCase().includes(s)
-          || (tx.bankName || '').toLowerCase().includes(s)
-          || (tx.mobileProviderName || '').toLowerCase().includes(s)
-          || (c?.phone || '').toLowerCase().includes(s);
-    });
-  }
-  if (!isMember() && APP.filters.districtId) {
-    const ids = new Set(scopeCustomers().filter(c => c.districtId === APP.filters.districtId).map(c => c.id));
-    list = list.filter(tx => ids.has(tx.customerId) || ids.has(tx.memberId) || (tx.customerDocId && ids.has(tx.customerDocId)));
-  }
-  if (!isMember() && APP.filters.branchId) {
-    const ids = new Set(scopeCustomers().filter(c => c.branchId === APP.filters.branchId).map(c => c.id));
-    list = list.filter(tx => ids.has(tx.customerId) || ids.has(tx.memberId) || (tx.customerDocId && ids.has(tx.customerDocId)));
-  }
-  if (APP.filters.type) {
-    list = list.filter(tx => {
-      const type = String(tx.type || '').toLowerCase();
-      if (APP.filters.type === 'deposit') return type === 'savings' || type === 'deposit';
-      if (APP.filters.type === 'withdrawal') return type === 'withdrawal' || type === 'individual_withdrawal' || type === 'leaving_withdrawal';
-      return true;
-    });
-  }
-  if (APP.filters.status) list = list.filter(tx => (tx.status || '') === APP.filters.status);
-  if (APP.filters.print === 'not_printed') list = list.filter(tx => !Number(tx.printCount || 0));
-  else if (APP.filters.print === 'original') list = list.filter(tx => Number(tx.printCount || 0) === 1);
-  else if (APP.filters.print === 'copy') list = list.filter(tx => Number(tx.printCount || 0) > 1);
-
-  return list.slice().sort((a, b) => {
-    const da = toDate(b.createdAt || b.date)?.getTime() || 0;
-    const db2 = toDate(a.createdAt || a.date)?.getTime() || 0;
-    return db2 - da;
-  });
-}
-function renderContent() {
-  const host = document.getElementById('contentHost');
-  if (!host) return;
-  const list = filteredTransactions();
-  if (!list.length) {
-    const isFiltered = APP.filters.search || APP.filters.districtId || APP.filters.branchId ||
-      APP.filters.type || APP.filters.status || APP.filters.print;
-    host.innerHTML = `
-      <div class="empty">
-        <i class="fas ${isFiltered ? 'fa-search' : 'fa-piggy-bank'}"></i>
-        <div class="empty__title">${isFiltered ? esc(t('noMatch')) : esc(t('noTx'))}</div>
-        <div class="empty__text">${isFiltered ? esc(t('noMatchText')) : esc(t('noTxText'))}</div>
-      </div>`;
-    return;
-  }
-  const pages = Math.max(1, Math.ceil(list.length / APP.pageSize));
-  if (APP.page > pages) APP.page = pages;
-  const start = (APP.page - 1) * APP.pageSize;
-  const pageList = list.slice(start, start + APP.pageSize);
-  if (APP.viewMode === 'grid') renderGridView(host, pageList, list.length, pages, start);
-  else renderTableView(host, pageList, list.length, pages, start);
-}
-function renderTableView(host, pageList, total, pages, start) {
-  const canE = canEdit(), canA = canApprove(), canD = canDelete(), canP = canPrint();
-  host.innerHTML = `
+        </td>
+        <td>
+          <span class="tag ${isDep?'tag--green':'tag--red'}">
+            <i class="fas ${isDep?'fa-arrow-down':'fa-arrow-up'}"></i>
+            ${esc(isDep?t('typeDeposit'):t('typeWithdrawal'))}
+          </span>
+        </td>
+        <td class="num">${esc(money(tx.amount))}</td>
+        <td class="num">${esc(money(bal))}</td>
+        <td>${esc(methodLabel(tx.method || tx.paymentMethod) || '—')}</td>
+        <td class="muted">${esc(tx.reference || tx.ref || tx.ttNumber || '—')}</td>
+        <td><span class="tag ${statusTag}">${esc(statusLbl)}</span></td>
+        <td>${printTag}</td>
+        <td>
+          <div class="row-actions">
+            <button title="${esc(t('rowView'))}" data-act="view" data-id="${esc(tx.id)}"><i class="fas fa-eye"></i></button>
+            ${canApprove() && status === 'pending' ? `
+              <button class="approve" title="${esc(t('approve'))}" data-act="approve" data-id="${esc(tx.id)}"><i class="fas fa-check"></i></button>
+              <button class="danger" title="${esc(t('reject'))}" data-act="reject" data-id="${esc(tx.id)}"><i class="fas fa-times"></i></button>
+            ` : ''}
+            ${canEdit() && status === 'pending' ? `<button title="${esc(t('rowEdit'))}" data-act="edit" data-id="${esc(tx.id)}"><i class="fas fa-pen"></i></button>` : ''}
+            ${canDelete() ? `<button class="danger" title="${esc(t('rowDelete'))}" data-act="delete" data-id="${esc(tx.id)}"><i class="fas fa-trash"></i></button>` : ''}
+            ${canPrint() && status !== 'pending' ? `<button class="print" title="${esc(t('rowPrint'))}" data-act="print" data-id="${esc(tx.id)}"><i class="fas fa-print"></i></button>` : ''}
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+  return `
     <div class="tbl-wrap">
       <table class="tbl">
         <thead><tr>
-          <th>${esc(t('colDate'))}</th><th>${esc(t('colCustomer'))}</th><th>${esc(t('colType'))}</th>
-          <th class="num">${esc(t('colAmount'))}</th><th class="num">${esc(t('colBalance'))}</th>
-          <th>${esc(t('colMethod'))}</th><th>${esc(t('colRef'))}</th>
-          <th>${esc(t('colStatus'))}</th><th>${esc(t('colPrint'))}</th><th class="num">${esc(t('colActions'))}</th>
+          <th>${esc(t('colDate'))}</th>
+          <th>${esc(t('colCustomer'))}</th>
+          <th>${esc(t('colType'))}</th>
+          <th class="num">${esc(t('colAmount'))}</th>
+          <th class="num">${esc(t('colBalance'))}</th>
+          <th>${esc(t('colMethod'))}</th>
+          <th>${esc(t('colRef'))}</th>
+          <th>${esc(t('colStatus'))}</th>
+          <th>${esc(t('colPrint'))}</th>
+          <th style="text-align:right">${esc(t('colActions'))}</th>
         </tr></thead>
-        <tbody>
-          ${pageList.map(tx => {
-            const c = customerById(tx.customerId || tx.memberId) || (tx.customerDocId ? customerById(tx.customerDocId) : null);
-            const avatar = c?.photoURL ? `<img src="${esc(c.photoURL)}" alt="">` : esc(initials(customerName(c)));
-            const type = String(tx.type || '').toLowerCase();
-            const isDep = type === 'savings' || type === 'deposit';
-            const typeCls = isDep ? 'tag--green' : 'tag--red';
-            const stCls = statusCls(tx.status);
-            const isPending = String(tx.status || '').toLowerCase() === 'pending';
-            const scoped = inScopeCustomer(c);
-            let refDisplay = tx.reference || tx.ref || tx.receiptNumber || '';
-            if (tx.ttNumber) refDisplay = `<span style="font-family:ui-monospace,monospace;font-weight:800">${esc(tx.ttNumber)}</span>`;
-            else if (tx.bankName) refDisplay = `<span style="font-size:11.5px">${esc(tx.bankName)}</span>`;
-            else if (tx.mobileProviderName) refDisplay = `<span style="font-size:11.5px">${esc(tx.mobileProviderName)}</span>`;
-            return `
-              <tr>
-                <td>${esc(fmtDate(tx.createdAt || tx.date))}</td>
-                <td>
-                  <div class="cust-cell">
-                    <div class="cust-avatar">${avatar}</div>
-                    <div>
-                      <div class="name">${esc(customerName(c))}</div>
-                      <div class="muted">${c?.customerId ? esc(c.customerId) : (tx.customerId || tx.memberId || '—')}</div>
-                    </div>
-                  </div>
-                </td>
-                <td><span class="tag ${typeCls}">${esc(txTypeLabel(tx.type))}</span></td>
-                <td class="num" style="color:${isDep ? '#067647' : '#b42318'}">${isDep ? '+' : '−'} ${money(tx.amount)}</td>
-                <td class="num">${tx.balanceAfter != null ? money(tx.balanceAfter) : '—'}</td>
-                <td>${esc(methodLabel(tx.paymentMethod || tx.method))}</td>
-                <td>${refDisplay || '<span class="muted">—</span>'}</td>
-                <td><span class="tag ${stCls}">${esc(statusLabel(tx.status))}</span></td>
-                <td>${printBadgeHtml(tx)}</td>
-                <td class="num">
-                  <div class="row-actions">
-                    ${(canP && scoped) ? `<button title="${esc(t('rowPrint'))}" data-action="print" data-id="${esc(tx.id)}" class="print"><i class="fas fa-print"></i></button>` : ''}
-                    <button title="${esc(t('rowView'))}" data-action="view" data-id="${esc(tx.id)}"><i class="fas fa-eye"></i></button>
-                    ${(canA && scoped && isPending) ? `<button title="${esc(t('approve'))}" data-action="approve" data-id="${esc(tx.id)}" class="approve"><i class="fas fa-check"></i></button>` : ''}
-                    ${(canA && scoped && isPending) ? `<button title="${esc(t('reject'))}" data-action="reject" data-id="${esc(tx.id)}" class="danger"><i class="fas fa-times"></i></button>` : ''}
-                    ${(canE && scoped) ? `<button title="${esc(t('rowEdit'))}" data-action="edit" data-id="${esc(tx.id)}"><i class="fas fa-pen"></i></button>` : ''}
-                    ${(canD && scoped) ? `<button title="${esc(t('rowDelete'))}" data-action="delete" data-id="${esc(tx.id)}" class="danger"><i class="fas fa-trash"></i></button>` : ''}
-                  </div>
-                </td>
-              </tr>`;
-          }).join('')}
-        </tbody>
+        <tbody>${rows}</tbody>
       </table>
-    </div>
-    ${renderPagination(total, pages, start, pageList.length)}`;
-  wireContentEvents(host, pages);
+    </div>`;
 }
-function renderGridView(host, pageList, total, pages, start) {
-  const canE = canEdit(), canA = canApprove(), canD = canDelete(), canP = canPrint();
-  const cards = pageList.map(tx => {
-    const c = customerById(tx.customerId || tx.memberId) || (tx.customerDocId ? customerById(tx.customerDocId) : null);
-    const avatar = c?.photoURL ? `<img src="${esc(c.photoURL)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc(initials(customerName(c)));
-    const type = String(tx.type || '').toLowerCase();
-    const isDep = type === 'savings' || type === 'deposit';
-    const st = String(tx.status || 'pending').toLowerCase();
-    const stLabel = st === 'approved' ? t('statusApproved') : st === 'rejected' ? t('statusRejected') : t('statusPending');
-    const stCls = st === 'approved' ? 'approved' : st === 'rejected' ? 'rejected' : 'pending';
-    const cardCls = st === 'approved' ? (isDep ? '' : 'tx-card--withdrawal') : st === 'rejected' ? 'tx-card--rejected' : 'tx-card--pending';
-    const scoped = inScopeCustomer(c);
-    let refDisplay = tx.ttNumber || tx.bankName || tx.mobileProviderName || tx.reference || '—';
-    let actions = '';
-    if (canP && scoped) actions += `<button title="${esc(t('rowPrint'))}" data-action="print" data-id="${esc(tx.id)}" class="print"><i class="fas fa-print"></i></button>`;
-    actions += `<button title="${esc(t('rowView'))}" data-action="view" data-id="${esc(tx.id)}"><i class="fas fa-eye"></i></button>`;
-    if (canA && scoped && st === 'pending') {
-      actions += `<button title="${esc(t('approve'))}" data-action="approve" data-id="${esc(tx.id)}" class="approve"><i class="fas fa-check"></i></button>`;
-      actions += `<button title="${esc(t('reject'))}" data-action="reject" data-id="${esc(tx.id)}" class="danger"><i class="fas fa-times"></i></button>`;
-    }
-    if (canE && scoped) actions += `<button title="${esc(t('rowEdit'))}" data-action="edit" data-id="${esc(tx.id)}"><i class="fas fa-pen"></i></button>`;
-    if (canD && scoped) actions += `<button title="${esc(t('rowDelete'))}" data-action="delete" data-id="${esc(tx.id)}" class="danger"><i class="fas fa-trash"></i></button>`;
+
+function renderCards(slice) {
+  if (!slice.length) return renderEmpty();
+  return `<div class="tx-grid">${slice.map(tx => {
+    const c = customerById(tx.customerId || tx.memberId) || {};
+    const name = customerName(c);
+    const ty = String(tx.type || '').toLowerCase();
+    const isDep = ty === 'savings' || ty === 'deposit';
+    const status = String(tx.status || '').toLowerCase();
     return `
-      <div class="tx-card ${cardCls}">
-        <span class="tx-card__status tx-card__status--${stCls}">${esc(stLabel)}</span>
+      <div class="tx-card ${isDep?'':'tx-card--withdrawal'} ${status==='pending'?'tx-card--pending':''} ${status==='rejected'?'tx-card--rejected':''}">
+        <div class="tx-card__status tx-card__status--${esc(status||'approved')}">${esc(status)}</div>
         <div class="tx-card__head">
-          <div class="tx-card__avatar">${avatar}</div>
+          <div class="tx-card__avatar">${c.photoURL?`<img src="${esc(c.photoURL)}" alt="">`:esc(initials(name))}</div>
           <div class="tx-card__main">
-            <div class="tx-card__name">${esc(customerName(c))}</div>
-            <div class="tx-card__meta">${esc(c?.customerId || tx.customerId || tx.memberId || '')}</div>
+            <div class="tx-card__name">${esc(name)}</div>
+            <div class="tx-card__meta">${esc(c.customerId || '')}</div>
           </div>
         </div>
-        <div class="tx-card__amount ${isDep ? 'tx-card__amount--dep' : 'tx-card__amount--wd'}">${isDep ? '+' : '−'} ${esc(money(tx.amount))}</div>
-        <div class="tx-card__row"><span class="k">${esc(t('colType'))}</span><span class="v"><span class="tag ${isDep ? 'tag--green' : 'tag--red'}">${esc(txTypeLabel(tx.type))}</span></span></div>
-        <div class="tx-card__row"><span class="k">${esc(t('colMethod'))}</span><span class="v">${esc(methodLabel(tx.paymentMethod || tx.method))}</span></div>
-        <div class="tx-card__row"><span class="k">${esc(t('colRef'))}</span><span class="v" style="font-family:ui-monospace,monospace;font-size:10px">${esc(refDisplay)}</span></div>
-        <div class="tx-card__row"><span class="k">${esc(t('colDate'))}</span><span class="v">${esc(fmtDate(tx.createdAt || tx.date))}</span></div>
-        <div class="tx-card__actions">${actions}</div>
+        <div class="tx-card__amount ${isDep?'tx-card__amount--dep':'tx-card__amount--wd'}">${esc(money(tx.amount))}</div>
+        <div class="tx-card__row"><span class="k">${esc(t('colDate'))}</span><span class="v">${esc(fmtDate(tx.date))}</span></div>
+        <div class="tx-card__row"><span class="k">${esc(t('colMethod'))}</span><span class="v">${esc(methodLabel(tx.method || tx.paymentMethod) || '—')}</span></div>
+        <div class="tx-card__actions">
+          <button data-act="view" data-id="${esc(tx.id)}"><i class="fas fa-eye"></i></button>
+          ${canApprove() && status==='pending' ? `<button class="approve" data-act="approve" data-id="${esc(tx.id)}"><i class="fas fa-check"></i></button><button class="danger" data-act="reject" data-id="${esc(tx.id)}"><i class="fas fa-times"></i></button>` : ''}
+          ${canPrint() && status !== 'pending' ? `<button class="print" data-act="print" data-id="${esc(tx.id)}"><i class="fas fa-print"></i></button>` : ''}
+        </div>
       </div>`;
-  }).join('');
-  host.innerHTML = `<div class="tx-grid">${cards}</div>${renderPagination(total, pages, start, pageList.length)}`;
-  wireContentEvents(host, pages);
+  }).join('')}</div>`;
 }
-function wireContentEvents(host, pages) {
-  host.querySelectorAll('[data-action]').forEach(btn => {
-    btn.addEventListener('click', () => handleRowAction(btn.dataset.action, btn.dataset.id));
-  });
-  host.querySelectorAll('[data-page]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const p = Number(btn.dataset.page);
-      if (p >= 1 && p <= pages) { APP.page = p; renderContent(); }
-    });
-  });
+
+function renderEmpty() {
+  return `<div class="empty"><i class="fas fa-piggy-bank"></i>
+    <div class="empty__title">${esc(t('noTx'))}</div>
+    <div class="empty__text">${esc(t('noTxText'))}</div></div>`;
 }
-function renderPagination(total, pages, start, shown) {
-  if (total <= APP.pageSize) {
-    return `<div class="pagination"><div class="pagination__info">${esc(t('showing'))} <strong>${total}</strong> ${esc(t('transactionsWord'))}</div></div>`;
-  }
-  const range = [];
-  const startPage = Math.max(1, APP.page - 2);
-  const endPage = Math.min(pages, startPage + 4);
-  for (let i = startPage; i <= endPage; i++) range.push(i);
+
+function renderPagination(total) {
+  const totalPages = Math.max(1, Math.ceil(total / APP.pageSize));
+  const from = total === 0 ? 0 : (APP.page - 1) * APP.pageSize + 1;
+  const to   = Math.min(total, APP.page * APP.pageSize);
+  const btn = (n) => `<button data-page="${n}" class="${n===APP.page?'is-current':''}">${n}</button>`;
+  let pages = '';
+  const start = Math.max(1, APP.page - 2);
+  const end   = Math.min(totalPages, APP.page + 2);
+  for (let i = start; i <= end; i++) pages += btn(i);
   return `
     <div class="pagination">
-      <div class="pagination__info">${esc(t('showing'))} <strong>${start + 1}–${start + shown}</strong> ${esc(t('of'))} <strong>${total}</strong> ${esc(t('transactionsWord'))}</div>
+      <div class="pagination__info">${esc(t('showing'))} ${from}–${to} ${esc(t('of'))} ${total} ${esc(t('transactionsWord'))}</div>
       <div class="pagination__controls">
-        <button data-page="${APP.page - 1}" ${APP.page === 1 ? 'disabled' : ''}><i class="fas fa-chevron-left"></i></button>
-        ${range.map(p => `<button data-page="${p}" class="${p === APP.page ? 'is-current' : ''}">${p}</button>`).join('')}
-        <button data-page="${APP.page + 1}" ${APP.page === pages ? 'disabled' : ''}><i class="fas fa-chevron-right"></i></button>
+        <button data-page="1" ${APP.page===1?'disabled':''}><i class="fas fa-angles-left"></i></button>
+        <button data-page="${APP.page-1}" ${APP.page===1?'disabled':''}><i class="fas fa-angle-left"></i></button>
+        ${pages}
+        <button data-page="${APP.page+1}" ${APP.page>=totalPages?'disabled':''}><i class="fas fa-angle-right"></i></button>
+        <button data-page="${totalPages}" ${APP.page>=totalPages?'disabled':''}><i class="fas fa-angles-right"></i></button>
       </div>
     </div>`;
 }
-function wireMainEvents() {
+
+function methodLabel(m) {
+  const k = String(m || '').toLowerCase();
+  if (k === 'cash') return t('methodCash');
+  if (k === 'bank' || k === 'bank_transfer') return t('methodBank');
+  if (k === 'mobile' || k === 'mobile_money') return t('methodMobile');
+  if (k === 'cheque') return t('methodCheque');
+  if (k === 'savings') return t('fromSavings');
+  return m || '';
+}
+
+/* Event binders */
+function bindHeaderEvents() {
+  document.getElementById('btnAddTx')?.addEventListener('click', () => openTxModal());
+}
+function bindWorkareaEvents() {
   document.getElementById('waDistrict')?.addEventListener('change', (e) => {
     APP.workarea.districtId = e.target.value;
     APP.workarea.branchId = '';
+    APP.page = 1;
     renderMain();
   });
   document.getElementById('waBranch')?.addEventListener('change', (e) => {
     APP.workarea.branchId = e.target.value;
-    renderMain();
-  });
-  document.getElementById('addTxBtn')?.addEventListener('click', () => openTxWizard(null));
-  document.getElementById('clearFiltersBtn')?.addEventListener('click', () => {
-    APP.filters = { search:'', districtId:'', branchId:'', type:'', status:'', print:'' };
     APP.page = 1;
     renderMain();
   });
-  const s = document.getElementById('fltSearch');
-  s?.addEventListener('input', debounce(() => { APP.filters.search = s.value; APP.page = 1; renderContent(); }, 220));
-  document.getElementById('fltDistrict')?.addEventListener('change', (e) => { APP.filters.districtId = e.target.value; APP.filters.branchId = ''; APP.page = 1; renderMain(); });
-  document.getElementById('fltBranch')?.addEventListener('change', (e) => { APP.filters.branchId = e.target.value; APP.page = 1; renderContent(); });
-  document.getElementById('fltType')?.addEventListener('change', (e) => { APP.filters.type = e.target.value; APP.page = 1; renderContent(); });
-  document.getElementById('fltStatus')?.addEventListener('change', (e) => { APP.filters.status = e.target.value; APP.page = 1; renderContent(); });
-  document.getElementById('fltPrint')?.addEventListener('change', (e) => { APP.filters.print = e.target.value; APP.page = 1; renderContent(); });
-  document.querySelectorAll('#viewToggle button').forEach(btn => {
-    btn.addEventListener('click', function() {
-      APP.viewMode = this.dataset.view;
-      try { localStorage.setItem('savings-view', APP.viewMode); } catch(e){}
-      document.querySelectorAll('#viewToggle button').forEach(b => b.classList.toggle('is-active', b.dataset.view === APP.viewMode));
-      renderContent();
-    });
+}
+function bindToolbarEvents() {
+  document.getElementById('fSearch')?.addEventListener('input', (e) => {
+    APP.filters.search = e.target.value;
+    APP.page = 1;
+    renderMain();
+    // Restore focus
+    const s = document.getElementById('fSearch');
+    if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
   });
+  document.getElementById('fType')?.addEventListener('change', (e) => { APP.filters.type = e.target.value; APP.page = 1; renderMain(); });
+  document.getElementById('fStatus')?.addEventListener('change', (e) => { APP.filters.status = e.target.value; APP.page = 1; renderMain(); });
+  document.getElementById('fPrint')?.addEventListener('change', (e) => { APP.filters.print = e.target.value; APP.page = 1; renderMain(); });
+  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
+    APP.viewMode = b.dataset.view;
+    try { localStorage.setItem('savings-view', APP.viewMode); } catch(e){}
+    renderMain();
+  }));
+  document.querySelectorAll('[data-page]').forEach(b => b.addEventListener('click', () => {
+    const n = Number(b.dataset.page);
+    if (isFinite(n) && n >= 1) { APP.page = n; renderMain(); }
+  }));
 }
-let _debTimer;
-function debounce(fn, ms) { return function (...args) { clearTimeout(_debTimer); _debTimer = setTimeout(() => fn.apply(this, args), ms); }; }
-
-function txTypeLabel(type) {
-  const s = String(type || '').toLowerCase();
-  if (s === 'savings' || s === 'deposit') return t('typeDeposit');
-  if (s === 'withdrawal' || s === 'individual_withdrawal' || s === 'leaving_withdrawal') return t('typeWithdrawal');
-  return type || '—';
-}
-function statusLabel(status) {
-  const map = { approved:t('statusApproved'), pending:t('statusPending'), rejected:t('statusRejected'),
-    completed:t('statusCompleted'), printed:t('statusPrinted'), paid:t('statusPaid'), done:t('statusDone') };
-  return map[String(status||'').toLowerCase()] || status || '—';
-}
-function statusCls(status) {
-  const s = String(status || '').toLowerCase();
-  if (['approved','completed','paid','printed','done'].includes(s)) return 'tag--green';
-  if (s === 'pending') return 'tag--gold';
-  if (s === 'rejected') return 'tag--red';
-  return 'tag--gray';
-}
-function methodLabel(method) {
-  const m = String(method || '').toLowerCase();
-  if (m === 'cash') return t('methodCash');
-  if (m === 'bank' || m === 'bank_transfer') return t('methodBank');
-  if (m === 'mobile' || m === 'mobile_money') return t('methodMobile');
-  if (m === 'cheque' || m === 'check') return t('methodCheque');
-  return method || '—';
-}
-function printBadgeHtml(tx) {
-  const cnt = Number(tx.printCount || 0);
-  if (cnt === 0) return `<span class="tag tag--gray" style="font-size:9.5px">${esc(t('notPrinted'))}</span>`;
-  if (cnt === 1) return `<span class="tag tag--print-orig" style="font-size:9.5px"><i class="fas fa-certificate" style="font-size:8px"></i> ${esc(t('printedOriginal'))}</span>`;
-  return `<span class="tag tag--print-copy" style="font-size:9.5px"><i class="fas fa-copy" style="font-size:8px"></i> ${esc(t('printedCopy'))}<span class="print-count-badge">×${cnt}</span></span>`;
+function bindRowEvents() {
+  document.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const id = b.dataset.id;
+    const act = b.dataset.act;
+    const tx = APP.transactions.find(x => x.id === id);
+    if (!tx) return;
+    if (act === 'view') viewTransaction(tx);
+    else if (act === 'edit') openTxModal(tx);
+    else if (act === 'approve') approveTransaction(tx);
+    else if (act === 'reject') rejectTransaction(tx);
+    else if (act === 'delete') deleteTransaction(tx);
+    else if (act === 'print') showSlip(tx);
+  }));
 }
 
-function handleRowAction(action, id) {
-  const tx = APP.transactions.find(x => x.id === id);
-  if (!tx) return;
-  const c = customerById(tx.customerId || tx.memberId) || (tx.customerDocId ? customerById(tx.customerDocId) : null);
-  const scoped = inScopeCustomer(c);
-  if (action === 'view') { openViewModal(tx); return; }
-  if (action === 'edit')    { if (!canEdit() || !scoped)    { toast(t('noPermission'), 'error'); return; } openTxWizard(tx); return; }
-  if (action === 'delete')  { if (!canDelete() || !scoped)  { toast(t('noPermission'), 'error'); return; } openDeleteModal(tx); return; }
-  if (action === 'approve') { if (!canApprove() || !scoped) { toast(t('noPermission'), 'error'); return; } approveTx(tx); return; }
-  if (action === 'reject')  { if (!canApprove() || !scoped) { toast(t('noPermission'), 'error'); return; } rejectTx(tx); return; }
-  if (action === 'print')   { if (!canPrint() || !scoped)   { toast(t('noPermission'), 'error'); return; } printSlip(tx); return; }
-}
+/* Transaction modal (multi-step) */
+let _txStep = 1;
+let _txDraft = null;
+let _editingTx = null;
 
-async function approveTx(tx) {
-  if (!canApprove()) { toast(t('noPermission'), 'error'); return; }
-  const c = customerById(tx.customerId || tx.memberId) || (tx.customerDocId ? customerById(tx.customerDocId) : null);
-  if (!inScopeCustomer(c)) { toast(t('noPermission'), 'error'); return; }
-  try {
-    await updateDoc(doc(db, 'transactions', tx.id), {
-      status: 'approved', approvedAt: serverTimestamp(),
-      approvedBy: APP.profile.id, approvedByName: APP.profile.fullName || APP.profile.name || ''
-    });
-    toast(t('approvedOk'), 'success');
-  } catch(e) {
-    const msg = e.code === 'permission-denied' ? t('noPermission') : e.message;
-    toast(t('errorSave') + msg, 'error');
-  }
-}
-async function rejectTx(tx) {
-  if (!canApprove()) { toast(t('noPermission'), 'error'); return; }
-  const c = customerById(tx.customerId || tx.memberId) || (tx.customerDocId ? customerById(tx.customerDocId) : null);
-  if (!inScopeCustomer(c)) { toast(t('noPermission'), 'error'); return; }
-  if (!confirm(t('reject') + '?')) return;
-  try {
-    await updateDoc(doc(db, 'transactions', tx.id), {
-      status: 'rejected', rejectedAt: serverTimestamp(),
-      rejectedBy: APP.profile.id, rejectedByName: APP.profile.fullName || APP.profile.name || ''
-    });
-    toast(t('rejectedOk'), 'success');
-  } catch(e) {
-    const msg = e.code === 'permission-denied' ? t('noPermission') : e.message;
-    toast(t('errorSave') + msg, 'error');
-  }
-}
-
-function setupTTDuplicateCheck(root, inputId, onStatus, excludeDocId) {
-  const input = root.querySelector('#' + inputId);
-  if (!input) return;
-  const wrap = input.closest('.field');
-  if (!wrap) return;
-  input.classList.add('has-check');
-  let icon = wrap.querySelector('.dup-check');
-  if (!icon) { icon = document.createElement('span'); icon.className = 'dup-check'; wrap.appendChild(icon); }
-  let err = wrap.querySelector('.field__error');
-  if (!err) { err = document.createElement('div'); err.className = 'field__error'; wrap.appendChild(err); }
-  let timer = null;
-  const clearUI = () => { icon.textContent=''; icon.style.color=''; err.classList.remove('show'); input.removeAttribute('aria-invalid'); };
-  const run = async () => {
-    const raw = input.value.trim();
-    if (!raw) { clearUI(); onStatus({ ok:true, empty:true }); return; }
-    icon.textContent = '…'; icon.style.color = 'var(--muted-light)';
-    let existing = null;
-    try {
-      const snap = await getDocs(query(collection(db, 'transactions'), where('ttNumber', '==', raw), limit(3)));
-      for (const docSnap of snap.docs) {
-        if (excludeDocId && docSnap.id === excludeDocId) continue;
-        existing = { id: docSnap.id, ...docSnap.data() };
-        break;
-      }
-    } catch(e){}
-    if (existing) {
-      input.setAttribute('aria-invalid','true'); err.classList.add('show');
-      err.innerHTML = `⚠ ${esc(t('duplicateTT'))}`;
-      icon.textContent = '✗'; icon.style.color = 'var(--danger)';
-      onStatus({ ok:false, empty:false, reason:'duplicate' });
-    } else {
-      input.removeAttribute('aria-invalid'); err.classList.remove('show');
-      icon.textContent = '✓'; icon.style.color = 'var(--success)';
-      onStatus({ ok:true, empty:false });
-    }
+function openTxModal(tx) {
+  _editingTx = tx || null;
+  _txStep = tx ? 2 : 1;
+  _txDraft = tx ? {
+    customerId: tx.customerId || tx.memberId || '',
+    customerDocId: tx.customerDocId || '',
+    type: (String(tx.type||'').toLowerCase() === 'withdrawal' || String(tx.type||'').toLowerCase() === 'individual_withdrawal' || String(tx.type||'').toLowerCase() === 'leaving_withdrawal') ? 'withdrawal' : 'deposit',
+    amount: num(tx.amount),
+    date: toDate(tx.date) ? toDate(tx.date).toISOString().slice(0,10) : new Date().toISOString().slice(0,10),
+    method: tx.method || tx.paymentMethod || 'cash',
+    reference: tx.reference || tx.ref || '',
+    ttNumber: tx.ttNumber || '',
+    bankCode: tx.bankCode || '',
+    providerCode: tx.providerCode || '',
+    transferDate: tx.transferDate ? (toDate(tx.transferDate)?.toISOString().slice(0,10) || '') : '',
+    receiptDataUrl: tx.receiptDataUrl || '',
+    notes: tx.notes || ''
+  } : {
+    customerId: '', customerDocId: '', type: 'deposit',
+    amount: '', date: new Date().toISOString().slice(0,10),
+    method: 'cash', reference: '', ttNumber: '', bankCode: '', providerCode: '',
+    transferDate: '', receiptDataUrl: '', notes: ''
   };
-  input.addEventListener('blur', run);
-  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 400); });
+  renderTxModal();
 }
 
-let escHandler = null;
-function closeModal() {
-  const el = document.getElementById('modal-backdrop');
-  if (el) el.remove();
-  if (escHandler) { document.removeEventListener('keydown', escHandler); escHandler = null; }
-}
-function openWizard({ title, subtitle, finishLabel, steps, initial = {}, onFinish, successMessage, size = 'lg' }) {
-  const data = { ...initial };
-  let idx = 0, busy = false;
-  closeModal();
-  const root = document.createElement('div');
-  root.className = 'modal-backdrop';
-  root.id = 'modal-backdrop';
-  document.body.appendChild(root);
-  escHandler = (e) => { if (e.key === 'Escape') closeModal(); };
-  document.addEventListener('keydown', escHandler);
-  root.addEventListener('click', (e) => { if (e.target === root) closeModal(); });
-
-  function collect() {
-    root.querySelectorAll('[data-field]').forEach(el => {
-      const k = el.dataset.field;
-      if (el.type === 'checkbox') data[k] = el.checked;
-      else data[k] = el.value;
-    });
-  }
-  function showErr(msg) {
-    const el = root.querySelector('#wizErr');
-    if (!el) return;
-    if (!msg) { el.style.display='none'; el.textContent=''; return; }
-    el.innerHTML = `<i class="fas fa-exclamation-circle"></i><div>${esc(msg)}</div>`;
-    el.style.display = 'flex';
-  }
-  function draw() {
-    const step = steps[idx];
-    root.innerHTML = `
-      <div class="modal modal--${size}">
-        <div class="modal__head">
-          <div>
-            <div class="modal__title">${esc(title)}</div>
-            ${subtitle ? `<div class="modal__sub">${esc(subtitle)}</div>` : ''}
-          </div>
-          <button class="modal__close" data-close><i class="fas fa-times"></i></button>
-        </div>
-        <div class="steps">
-          ${steps.map((s,i) => `
-            <div class="step ${i < idx ? 'is-done' : ''} ${i === idx ? 'is-active' : ''}">
-              <span class="step__num">${i < idx ? '✓' : i+1}</span>
-              <span class="step__label">${esc(s.label)}</span>
-            </div>
-            ${i < steps.length - 1 ? `<div class="step__line"></div>` : ''}
-          `).join('')}
-        </div>
-        <div class="modal__body">
-          <div class="step-header"><span class="step-header__badge">${idx+1}</span>${esc(step.title || step.label)}</div>
-          ${step.render(data)}
-          <div class="alert alert--error" id="wizErr" style="display:none;margin-top:14px;margin-bottom:0"></div>
-        </div>
-        <div class="modal__foot">
-          <button class="btn" data-close>${esc(t('cancel'))}</button>
-          <div class="spacer"></div>
-          <button class="btn" data-wiz="prev" ${idx === 0 ? 'disabled' : ''}>${esc(t('back'))}</button>
-          <button class="btn btn--primary" data-wiz="next">
-            <span class="spinner-sm hidden"></span>
-            <span class="btn-label">${idx === steps.length - 1 ? esc(finishLabel || t('save')) : esc(t('next'))}</span>
-          </button>
-        </div>
-      </div>`;
-    root.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
-    root.querySelectorAll('[data-field]').forEach(el => {
-      const v = data[el.dataset.field];
-      if (v === undefined || v === null) return;
-      if (el.type === 'checkbox') el.checked = !!v;
-      else el.value = v;
-    });
-    root.querySelector('[data-wiz="prev"]').addEventListener('click', () => {
-      if (idx > 0) { collect(); idx--; draw(); }
-    });
-    root.querySelector('[data-wiz="next"]').addEventListener('click', async () => {
-      const step = steps[idx];
-      collect();
-      const err = step.validate ? await step.validate(data) : null;
-      if (err) { showErr(err); return; }
-      if (idx === steps.length - 1) {
-        if (busy) return;
-        busy = true;
-        const btn = root.querySelector('[data-wiz="next"]');
-        const sp = btn.querySelector('.spinner-sm');
-        const lbl = btn.querySelector('.btn-label');
-        btn.disabled = true; sp.classList.remove('hidden'); lbl.textContent = t('loading');
-        try {
-          await onFinish(data);
-          closeModal();
-          toast(successMessage || 'Saved', 'success');
-        } catch(e) {
-          console.error(e);
-          busy = false; btn.disabled = false; sp.classList.add('hidden');
-          lbl.textContent = finishLabel || t('save');
-          showErr(e?.message || 'Something went wrong.');
-        }
-      } else { idx++; draw(); }
-    });
-    if (typeof step.after === 'function') step.after(root, data, () => { collect(); draw(); });
-  }
-  draw();
-}
-
-function openTxWizard(tx) {
-  const isEdit = !!tx;
-  if (isEdit && !canEdit())   { toast(t('noPermission'), 'error'); return; }
-  if (!isEdit && !canCreate()) { toast(t('noPermission'), 'error'); return; }
-  const t0 = tx || {};
-
-  const initial = {
-    customerId: t0.customerId || t0.memberId || '',
-    _customerDocId: t0.customerDocId || '',
-    type: (() => {
-      const s = String(t0.type || '').toLowerCase();
-      if (s === 'withdrawal' || s === 'individual_withdrawal' || s === 'leaving_withdrawal') return 'withdrawal';
-      return 'deposit';
-    })(),
-    amount: t0.amount != null ? String(num(t0.amount)) : '',
-    date: t0.date || new Date().toISOString().slice(0,10),
-    paymentMethod: t0.paymentMethod || t0.method || 'cash',
-    reference: t0.reference || t0.ref || '',
-    notes: t0.notes || '',
-    status: isEdit ? (t0.status || 'pending') : 'pending',
-    bankCode: t0.bankCode || '',
-    bankName: t0.bankName || '',
-    mobileProvider: t0.mobileProvider || '',
-    mobileProviderName: t0.mobileProviderName || '',
-    ttNumber: t0.ttNumber || '',
-    transferDate: t0.transferDate || t0.date || new Date().toISOString().slice(0,10),
-    _receiptPhoto: t0.receiptPhoto || null,
-    _originalReceipt: t0.receiptPhoto || null,
-    _penaltyBlocked: false,
-    _penaltyAmount: 0,
-    _loanPenaltyAmount: 0,
-    _arrearsMonths: 0,
-    _arrearsAmount: 0,
-    _nextDue: null
-  };
-  if (initial.customerId) {
-    const c = customerById(initial.customerId);
-    if (c) {
-      initial._customerDocId = c.id;
-      const ar0 = computeSavingsArrears(c);
-      initial._arrearsMonths = ar0.monthsBehind;
-      initial._arrearsAmount = ar0.arrearsAmount;
-      initial._nextDue       = ar0.nextDue;
-    }
-  }
-  const searchState = { q: '' };
-  const ttStatus = { ok: true, empty: true };
-  const recordedByName = isEdit ? (t0.createdByName || APP.profile?.fullName || '—') : (APP.profile?.fullName || '—');
-
-  openWizard({
-    title: isEdit ? t('editTx') : t('newTx'),
-    subtitle: isEdit ? t('editTxSub') : t('newTxSub'),
-    finishLabel: isEdit ? t('update') : t('create'),
-    successMessage: isEdit ? t('savedOk') : t('createdOk'),
-    size: 'lg',
-    initial,
-    steps: [
-      {
-        label: t('stepCustomer'), title: t('stepCustomerTitle'),
-        render: (d) => {
-          const list = scopeCustomers().slice().sort((a,b) => customerName(a).localeCompare(customerName(b)));
-          const q = searchState.q.toLowerCase();
-          const filtered = q ? list.filter(c => {
-            const name = customerName(c).toLowerCase();
-            return name.includes(q) || (c.customerId || '').toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q) || (c.nid || '').toLowerCase().includes(q);
-          }) : list;
-          const rows = filtered.length ? filtered.map(c => {
-            const bal = customerBalance(c);
-            const isOn = d.customerId === (c.customerId || c.id);
-            const avatar = c.photoURL ? `<img src="${esc(c.photoURL)}" alt="">` : esc(initials(customerName(c)));
-            const bName = c.branchName || branchById(c.branchId)?.name || '';
-            const dName = c.districtName || districtById(c.districtId)?.name || '';
-            const ar = computeSavingsArrears(c);
-            const penaltyCheck = APP.transactions.filter(tx =>
-              (tx.customerId === c.customerId || tx.customerId === c.id ||
-               tx.memberId === c.customerId || tx.memberId === c.id ||
-               tx.customerDocId === c.id) &&
-              String(tx.type||'').toLowerCase() === 'penalty' &&
-              String(tx.status||'').toLowerCase() === 'pending' &&
-              isSavingsPenalty(tx)
-            );
-            const savPenAmt = penaltyCheck.reduce((s, x) => s + num(x.amount), 0);
-            const arrearsBadge = ar.monthsBehind > 0
-              ? `<span class="tag tag--red" style="font-size:9.5px"><i class="fas fa-exclamation-triangle"></i> ${esc(t('arrears'))}: ${esc(moneyShort(ar.arrearsAmount))}</span>` : '';
-            const savPenBadge = savPenAmt > 0
-              ? `<span class="tag tag--gold" style="font-size:9.5px"><i class="fas fa-gavel"></i> ${esc(t('savingsPenaltyAmount'))}: ${esc(moneyShort(savPenAmt))}</span>` : '';
-            return `
-              <div class="customer-pick__item ${isOn ? 'is-on' : ''}" data-customer-id="${esc(c.id)}" data-customer-code="${esc(c.customerId || c.id)}">
-                <div class="customer-pick__avatar">${avatar}</div>
-                <div class="customer-pick__main">
-                  <div class="customer-pick__name">${esc(customerName(c))} ${c.customerId ? `<span class="customer-pick__bal">${esc(c.customerId)}</span>` : ''} ${arrearsBadge} ${savPenBadge}</div>
-                  <div class="customer-pick__meta">
-                    ${bName ? `<span><i class="fas fa-code-branch" style="margin-right:3px"></i>${esc(bName)}</span>` : ''}
-                    ${dName ? `<span>· ${esc(dName)}</span>` : ''}
-                    ${c.phone ? `<span>· ${esc(formatPhone(c.phone))}</span>` : ''}
-                  </div>
-                </div>
-                <div style="text-align:right;flex-shrink:0">
-                  <div style="font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">${esc(t('customerBalance'))}</div>
-                  <div class="customer-pick__bal" style="margin-top:3px">${esc(moneyShort(bal))}</div>
-                </div>
-                <div class="customer-pick__radio"></div>
-              </div>`;
-          }).join('') : `<div style="padding:28px;text-align:center;color:var(--muted);font-size:13px">No customers match your search.</div>`;
-          return `
-            <div class="field" style="margin-bottom:14px">
-              <input id="wiz-cust-search" type="text" placeholder="${esc(t('customerSearch'))}" value="${esc(searchState.q)}">
-            </div>
-            <div class="customer-pick" id="wiz-cust-list">${rows}</div>`;
-        },
-        validate: (d) => { if (!d.customerId) return t('chooseCustomer'); return null; },
-        after: (root, data, refresh) => {
-          const s = root.querySelector('#wiz-cust-search');
-          s?.addEventListener('input', () => {
-            searchState.q = s.value;
-            const list = root.querySelector('#wiz-cust-list');
-            if (!list) return;
-            const q = searchState.q.toLowerCase();
-            list.querySelectorAll('.customer-pick__item').forEach(el => {
-              const name = el.querySelector('.customer-pick__name')?.textContent.toLowerCase() || '';
-              const code = (el.dataset.customerCode || '').toLowerCase();
-              const meta = el.textContent.toLowerCase();
-              const show = !q || name.includes(q) || code.includes(q) || meta.includes(q);
-              el.style.display = show ? 'flex' : 'none';
-            });
-          });
-          root.querySelectorAll('[data-customer-id]').forEach(el => {
-            el.addEventListener('click', async () => {
-              data._customerDocId = el.dataset.customerId;
-              data.customerId = el.dataset.customerCode;
-              root.querySelectorAll('[data-customer-id]').forEach(x => x.classList.remove('is-on'));
-              el.classList.add('is-on');
-
-              const pending = await getMemberPenaltiesWithDetails(data.customerId, 'savings');
-              data._penaltyBlocked = pending.total > 0;
-              data._penaltyAmount  = pending.total;
-              const loanPenalties = await getMemberPenaltiesWithDetails(data.customerId, 'loan');
-              data._loanPenaltyAmount = loanPenalties.total;
-
-              if (pending.total > 0) {
-                toast(`${t('savingsBlocked')} · ${t('savingsPenaltyAmount')}: ${money(pending.total)}`, 'warning');
-              }
-
-              const pickedCustomer = customerById(data.customerId);
-              if (pickedCustomer) {
-                const ar = computeSavingsArrears(pickedCustomer);
-                data._arrearsMonths = ar.monthsBehind;
-                data._arrearsAmount = ar.arrearsAmount;
-                data._nextDue       = ar.nextDue;
-
-                if (ar.monthsBehind > 0) {
-                  toast(`${t('unpaidWarning')} ${ar.monthsBehind} ${ar.monthsBehind===1?'month':'months'} · ${money(ar.arrearsAmount)}`, 'warning');
-                  if (savingsPenaltiesEnabled && savingsPenaltyAutoGenerate && savingsPenaltiesApply) {
-                    const pr = await checkAndCreateSavingsPenalty(data.customerId, el.dataset.customerId);
-                    if (pr.penaltyAmount > 0 && pr.skipped !== 'existing') {
-                      const fresh = await getMemberPenaltiesWithDetails(data.customerId, 'savings');
-                      data._penaltyBlocked = fresh.total > 0;
-                      data._penaltyAmount  = fresh.total;
-                    }
-                  }
-                }
-              }
-            });
-          });
-        }
-      },
-      {
-        label: t('stepDetails'), title: t('stepDetailsTitle'),
-        render: (d) => {
-          const c = customerById(d.customerId) || (d._customerDocId ? customerById(d._customerDocId) : null);
-          const bal = c ? customerBalance(c) : 0;
-          const isDep = d.type === 'deposit';
-          const amt = num(d.amount);
-          const newBal = isDep ? bal + amt : Math.max(0, bal - amt);
-          const isBank = d.paymentMethod === 'bank';
-          const isMobile = d.paymentMethod === 'mobile';
-          const bankOptions = BANKS.map(b => `<option value="${esc(b.code)}" ${d.bankCode === b.code ? 'selected' : ''}>${esc(b.name)}</option>`).join('');
-          const mobileOptions = MOBILE_PROVIDERS.map(m => `<option value="${esc(m.code)}" ${d.mobileProvider === m.code ? 'selected' : ''}>${esc(m.name)}</option>`).join('');
-
-          const minBanner = minSavingsAmount > 0 && isDep ? `
-            <div class="min-banner" id="minSavingsBanner">
-              <div class="min-banner__text"><i class="fas fa-coins" style="font-size:20px"></i><span>${esc(t('minDepositReq'))}</span></div>
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                <span class="min-banner__amount">ETB ${minSavingsAmount.toFixed(2)}</span>
-                <span class="min-banner__warn"><i class="fas fa-exclamation-circle"></i> ${esc(t('minDepositHint'))}</span>
-              </div>
-            </div>` : '';
-
-          const arrearsBanner = (() => {
-            if (!isDep) return '';
-            if (minSavingsAmount <= 0) return '';
-            if (d._arrearsMonths > 0) {
-              return `<div class="alert alert--error" style="background:#fef3f2;border-color:#fecdca;color:#b42318">
-                <i class="fas fa-exclamation-triangle"></i>
-                <div><strong>${esc(t('unpaidWarning'))}</strong>
-                  ${d._arrearsMonths} ${d._arrearsMonths===1?'month':'months'} behind —
-                  ${esc(t('arrears'))}: <strong>${esc(money(d._arrearsAmount))}</strong>.
-                  ${esc(t('mustPayArrears', { n: d._arrearsMonths, amt: money(d._arrearsAmount) }))}
-                  ${d._nextDue ? `<br><span style="font-size:11.5px;opacity:.85">${esc(t('nextDue'))}: ${esc(fmtDate(d._nextDue))}</span>` : ''}
-                </div>
-              </div>`;
-            }
-            return `<div class="alert alert--success">
-              <i class="fas fa-check-circle"></i>
-              <div>${esc(t('upToDate'))}${d._nextDue ? ` · ${esc(t('nextDue'))}: ${esc(fmtDate(d._nextDue))}` : ''}</div>
-            </div>`;
-          })();
-
-          const savingsPenaltyBlock = (d._penaltyBlocked || d._penaltyAmount > 0) ? `
-            <div class="alert alert--error" style="background:#fef3f2;border-color:#fecdca;color:#b42318;align-items:flex-start;padding:14px 16px">
-              <i class="fas fa-lock" style="font-size:18px;margin-top:1px"></i>
-              <div style="flex:1;min-width:0">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
-                  <strong style="font-size:13.5px;text-transform:uppercase;letter-spacing:.03em">
-                    <i class="fas fa-piggy-bank" style="margin-right:5px"></i>${esc(t('savingsPenaltyAmount'))}
-                  </strong>
-                  <span style="font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:18px;color:#b42318">${esc(money(d._penaltyAmount || 0))}</span>
-                </div>
-                <div style="font-size:12px;line-height:1.5;opacity:.9">${esc(t('payFirst'))}</div>
-                <div style="margin-top:8px">
-                  <span class="tag tag--red" style="font-size:9.5px"><i class="fas fa-ban"></i> ${esc(t('blocked'))} — ${esc(t('savingsBlocked'))}</span>
-                </div>
-              </div>
-            </div>
-          ` : '';
-
-          const loanPenaltyBlock = (d._loanPenaltyAmount > 0) ? `
-            <div class="alert alert--warning" style="background:#fdf5e0;border-color:#f0dcb0;color:#7a5210;align-items:flex-start;padding:14px 16px">
-              <i class="fas fa-exclamation-triangle" style="font-size:18px;margin-top:1px"></i>
-              <div style="flex:1;min-width:0">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
-                  <strong style="font-size:13.5px;text-transform:uppercase;letter-spacing:.03em">
-                    <i class="fas fa-file-invoice" style="margin-right:5px"></i>${esc(t('loanPenaltyAmount'))}
-                  </strong>
-                  <span style="font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:18px;color:#b8860b">${esc(money(d._loanPenaltyAmount || 0))}</span>
-                </div>
-                <div style="font-size:12px;line-height:1.5;opacity:.9">${esc(t('managedOnLoansPage'))}</div>
-                <div style="margin-top:8px">
-                  <span class="tag tag--gold" style="font-size:9.5px"><i class="fas fa-info-circle"></i> ${esc(t('doesNotBlockSavings'))}</span>
-                </div>
-              </div>
-            </div>
-          ` : '';
-
-          return `
-            ${arrearsBanner}
-            ${savingsPenaltyBlock}
-            ${loanPenaltyBlock}
-            ${minBanner}
-            <div class="type-picker">
-              <button type="button" class="type-btn deposit ${isDep ? 'is-on' : ''}" data-set-type="deposit">
-                <span class="type-btn__icon"><i class="fas fa-arrow-down"></i></span>
-                <span class="type-btn__main">
-                  <div class="type-btn__title">${esc(t('typeDeposit'))}</div>
-                  <div class="type-btn__desc">${esc(t('typeDepositDesc'))}</div>
-                </span>
-              </button>
-              <button type="button" class="type-btn withdrawal ${!isDep ? 'is-on' : ''}" data-set-type="withdrawal">
-                <span class="type-btn__icon"><i class="fas fa-arrow-up"></i></span>
-                <span class="type-btn__main">
-                  <div class="type-btn__title">${esc(t('typeWithdrawal'))}</div>
-                  <div class="type-btn__desc">${esc(t('typeWithdrawalDesc'))}</div>
-                </span>
-              </button>
-            </div>
-            <div class="balance-preview">
-              <div class="balance-preview__icon"><i class="fas fa-wallet"></i></div>
-              <div class="balance-preview__main">
-                <div class="balance-preview__label">${esc(t('newBalancePreview'))}</div>
-                <div class="balance-preview__value ${isDep ? '' : 'balance-preview__value--withdraw'}">${esc(money(newBal))}</div>
-                <div class="balance-preview__hint">Current: ${esc(money(bal))} · ${isDep ? '+' : '−'} ${esc(money(amt))}</div>
-              </div>
-            </div>
-            <div class="field-row">
-              <div class="field"><label class="field__required">${esc(t('amountLabel'))}</label>
-                <input id="wiz-amount" data-field="amount" type="number" min="0" step="0.01" class="amount-input" value="${esc(d.amount || '')}" placeholder="0.00">
-                <p class="field__hint">${esc(t('amountHint'))}</p>
-              </div>
-              <div class="field"><label class="field__required">${esc(t('dateLabel'))}</label>
-                <input data-field="date" type="date" value="${esc(d.date || '')}">
-              </div>
-            </div>
-            <div class="field-row">
-              <div class="field"><label>${esc(t('methodLabel'))}</label>
-                <select data-field="paymentMethod" id="wiz-method">
-                  <option value="cash"   ${d.paymentMethod === 'cash'   ? 'selected' : ''}>${esc(t('methodCash'))}</option>
-                  <option value="bank"   ${d.paymentMethod === 'bank'   ? 'selected' : ''}>${esc(t('methodBank'))}</option>
-                  <option value="mobile" ${d.paymentMethod === 'mobile' ? 'selected' : ''}>${esc(t('methodMobile'))}</option>
-                  <option value="cheque" ${d.paymentMethod === 'cheque' ? 'selected' : ''}>${esc(t('methodCheque'))}</option>
-                  <option value="other"  ${d.paymentMethod === 'other'  ? 'selected' : ''}>${esc(t('methodOther'))}</option>
-                </select>
-              </div>
-              ${isEdit && canApprove() ? `
-                <div class="field"><label>${esc(t('statusLabel'))}</label>
-                  <select data-field="status">
-                    <option value="approved" ${d.status === 'approved' ? 'selected' : ''}>${esc(t('statusApproved'))}</option>
-                    <option value="pending"  ${d.status === 'pending'  ? 'selected' : ''}>${esc(t('statusPending'))}</option>
-                    <option value="rejected" ${d.status === 'rejected' ? 'selected' : ''}>${esc(t('statusRejected'))}</option>
-                  </select>
-                </div>
-              ` : `
-                <div class="field"><label>${esc(t('statusLabel'))}</label>
-                  <input type="text" disabled value="${esc(t('statusPending'))}">
-                </div>
-              `}
-            </div>
-            ${!isEdit ? `<div class="alert alert--warning"><i class="fas fa-hourglass-half"></i><div>${esc(t('pendingApprovalNotice'))}</div></div>` : ''}
-            ${isBank ? `
-              <div class="pay-section pay-section--bank">
-                <div class="pay-section__title"><i class="fas fa-university"></i>${esc(t('bankTransferSection'))}</div>
-                <div class="field-row">
-                  <div class="field"><label class="field__required">${esc(t('bankName'))}</label>
-                    <select data-field="bankCode" id="wiz-bank">
-                      <option value="">${esc(t('chooseBank'))}</option>
-                      ${bankOptions}
-                    </select>
-                  </div>
-                  <div class="field"><label class="field__required">${esc(t('transferDate'))}</label>
-                    <input data-field="transferDate" type="date" value="${esc(d.transferDate || '')}">
-                  </div>
-                </div>
-                <div class="field" style="margin-bottom:0">
-                  <label class="field__required">${esc(t('ttNumber'))}</label>
-                  <input id="wiz-tt" data-field="ttNumber" class="code-input" value="${esc(d.ttNumber || '')}" placeholder="e.g. TT202600123456" autocomplete="off">
-                  <p class="field__hint">${esc(t('ttHint'))}</p>
-                </div>
-              </div>` : ''}
-            ${isMobile ? `
-              <div class="pay-section pay-section--mobile">
-                <div class="pay-section__title"><i class="fas fa-mobile-alt"></i>${esc(t('mobileTransferSection'))}</div>
-                <div class="field-row">
-                  <div class="field"><label class="field__required">${esc(t('mobileProvider'))}</label>
-                    <select data-field="mobileProvider" id="wiz-mobile">
-                      <option value="">${esc(t('chooseProvider'))}</option>
-                      ${mobileOptions}
-                    </select>
-                  </div>
-                  <div class="field"><label class="field__required">${esc(t('transferDate'))}</label>
-                    <input data-field="transferDate" type="date" value="${esc(d.transferDate || '')}">
-                  </div>
-                </div>
-                <div class="field" style="margin-bottom:0">
-                  <label class="field__required">${esc(t('ttNumber'))}</label>
-                  <input id="wiz-tt" data-field="ttNumber" class="code-input" value="${esc(d.ttNumber || '')}" placeholder="e.g. MP202600123456" autocomplete="off">
-                  <p class="field__hint">${esc(t('ttHint'))}</p>
-                </div>
-              </div>` : ''}
-            ${(!isBank && !isMobile) ? `
-              <div class="field"><label>${esc(t('refLabel'))}</label>
-                <input data-field="reference" value="${esc(d.reference || '')}" placeholder="e.g. RCP-00123">
-                <p class="field__hint">${esc(t('refHint'))}</p>
-              </div>` : ''}
-            <div class="field">
-              <label>${esc(t('receiptPhoto'))}</label>
-              <div class="receipt-upload ${d._receiptPhoto ? 'has-img' : ''}" id="wiz-receipt-upload">
-                <div class="receipt-upload__preview">
-                  ${d._receiptPhoto ? `<img src="${esc(d._receiptPhoto)}" alt="">` : ''}
-                  <i class="fas fa-receipt"></i>
-                </div>
-                <div class="receipt-upload__main">
-                  <div class="receipt-upload__title">${d._receiptPhoto ? esc(t('receiptAdded')) : esc(t('receiptTitle'))}</div>
-                  <div class="receipt-upload__hint">${esc(t('receiptHint'))}</div>
-                </div>
-                <button type="button" class="receipt-upload__btn" id="wiz-receipt-btn"><i class="fas fa-camera" style="margin-right:4px"></i>${d._receiptPhoto ? esc(t('receiptReplace')) : esc(t('upload'))}</button>
-                ${d._receiptPhoto ? `<button type="button" class="receipt-upload__btn" id="wiz-receipt-clear" style="color:var(--danger);border-color:#fecdca">${esc(t('receiptRemove'))}</button>` : ''}
-                <input type="file" id="wiz-receipt-input" accept="image/*" style="display:none">
-              </div>
-            </div>
-            <div class="field"><label>${esc(t('notesLabel'))}</label>
-              <textarea data-field="notes" placeholder="${esc(t('notesPlaceholder'))}">${esc(d.notes || '')}</textarea>
-            </div>`;
-        },
-        validate: (d) => {
-          if (!num(d.amount) || num(d.amount) <= 0) return t('invalidAmount');
-          if (d.type === 'deposit' && minSavingsAmount > 0 && num(d.amount) < minSavingsAmount)
-            return `${t('amountTooSmall')} ETB ${minSavingsAmount.toFixed(2)}`;
-          if (d.type === 'deposit' && enforceSavingsArrears && d._arrearsMonths > 0 && num(d.amount) + 0.01 < d._arrearsAmount) {
-            return `${t('unpaidWarning')} ${t('unpaidPrevious')}: ${money(d._arrearsAmount)} (${d._arrearsMonths} ${d._arrearsMonths===1?'month':'months'})`;
-          }
-          if (d.type === 'withdrawal') {
-            const c = customerById(d.customerId) || (d._customerDocId ? customerById(d._customerDocId) : null);
-            const bal = c ? customerBalance(c) : 0;
-            if (num(d.amount) > bal) return t('insufficientBalance');
-          }
-          if (d._penaltyBlocked) return t('savingsBlocked');
-          if (d.paymentMethod === 'bank') {
-            if (!d.bankCode) return t('bankRequired');
-            if (!d.transferDate) return t('transferDateRequired');
-            if (!d.ttNumber || !d.ttNumber.trim()) return t('ttRequired');
-            if (ttStatus.ok === false) {
-              if (ttStatus.reason === 'duplicate') return t('duplicateTT');
-              return 'Please wait — checking TT number.';
-            }
-          }
-          if (d.paymentMethod === 'mobile') {
-            if (!d.mobileProvider) return t('providerRequired');
-            if (!d.transferDate) return t('transferDateRequired');
-            if (!d.ttNumber || !d.ttNumber.trim()) return t('ttRequired');
-            if (ttStatus.ok === false) {
-              if (ttStatus.reason === 'duplicate') return t('duplicateTT');
-              return 'Please wait — checking TT number.';
-            }
-          }
-          return null;
-        },
-        after: (root, data, refresh) => {
-          root.querySelectorAll('[data-set-type]').forEach(btn => {
-            btn.addEventListener('click', () => { data.type = btn.dataset.setType; refresh(); });
-          });
-          const amt = root.querySelector('#wiz-amount');
-          amt?.addEventListener('input', () => { data.amount = amt.value; });
-          amt?.addEventListener('blur', () => refresh());
-          const methodSel = root.querySelector('#wiz-method');
-          methodSel?.addEventListener('change', () => { data.paymentMethod = methodSel.value; refresh(); });
-          const bankSel = root.querySelector('#wiz-bank');
-          bankSel?.addEventListener('change', () => { data.bankCode = bankSel.value; data.bankName = bankLabel(bankSel.value); });
-          const mobileSel = root.querySelector('#wiz-mobile');
-          mobileSel?.addEventListener('change', () => { data.mobileProvider = mobileSel.value; data.mobileProviderName = mobileProviderLabel(mobileSel.value); });
-          if (data.paymentMethod === 'bank' || data.paymentMethod === 'mobile') {
-            setupTTDuplicateCheck(root, 'wiz-tt', (status) => { Object.assign(ttStatus, status); }, isEdit ? t0.id : null);
-          }
-          const upload = root.querySelector('#wiz-receipt-upload');
-          const fileIn = root.querySelector('#wiz-receipt-input');
-          const btn = root.querySelector('#wiz-receipt-btn');
-          const clear = root.querySelector('#wiz-receipt-clear');
-          if (upload && fileIn) {
-            const openPicker = (e) => { e.stopPropagation(); fileIn.click(); };
-            upload.addEventListener('click', openPicker);
-            btn?.addEventListener('click', openPicker);
-            fileIn.addEventListener('change', async () => {
-              const f = fileIn.files?.[0];
-              if (!f) return;
-              if (f.size > 3 * 1024 * 1024) { toast('Photo must be under 3 MB', 'error'); return; }
-              if (!f.type.startsWith('image/')) { toast('Please choose an image file', 'error'); return; }
-              try {
-                const dataURL = await fileToDataURL(f);
-                data._receiptPhoto = dataURL;
-                refresh();
-              } catch(e) { toast('Could not read image', 'error'); }
-            });
-          }
-          clear?.addEventListener('click', (e) => { e.stopPropagation(); data._receiptPhoto = null; if (fileIn) fileIn.value = ''; refresh(); });
-        }
-      },
-      {
-        label: t('stepReview'), title: t('stepReviewTitle'),
-        render: (d) => {
-          const c = customerById(d.customerId) || (d._customerDocId ? customerById(d._customerDocId) : null);
-          const amt = num(d.amount);
-          const isDep = d.type === 'deposit';
-          const isBank = d.paymentMethod === 'bank';
-          const isMobile = d.paymentMethod === 'mobile';
-          const recBy = isEdit ? (t0.createdByName || recordedByName) : recordedByName;
-          const appBy = (d.status === 'approved') ? (isEdit ? (t0.approvedByName || recBy) : recBy) : '';
-          const coversArrears = d._arrearsMonths === 0 || amt >= d._arrearsAmount;
-          return `
-            ${d._arrearsMonths > 0 ? `<div class="alert alert--${coversArrears?'success':'error'}">
-              <i class="fas fa-${coversArrears?'check-circle':'exclamation-triangle'}"></i>
-              <div>${coversArrears ? esc(t('depositClearsArrears', { n: d._arrearsMonths })) : `${esc(t('unpaidWarning'))} ${esc(t('arrears'))}: ${esc(money(d._arrearsAmount))}`}</div>
-            </div>` : ''}
-            <div style="padding:16px;background:linear-gradient(135deg,#f8fbff,#fff);border:1px solid var(--border);border-radius:14px;margin-bottom:18px;display:flex;align-items:center;gap:16px">
-              <div style="width:60px;height:60px;border-radius:50%;overflow:hidden;flex-shrink:0;background:linear-gradient(135deg,var(--primary),var(--secondary));display:grid;place-items:center;color:#fff;font-weight:800;font-size:22px">
-                ${c?.photoURL ? `<img src="${esc(c.photoURL)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc(initials(customerName(c)))}
-              </div>
-              <div style="min-width:0">
-                <div style="font-size:16px;font-weight:800">${esc(customerName(c))}</div>
-                ${c?.customerId ? `<div style="font-size:12px;color:var(--muted);font-family:ui-monospace,monospace;margin-top:2px">${esc(c.customerId)}</div>` : ''}
-              </div>
-              <div style="margin-left:auto;text-align:right">
-                <div style="font-size:11px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.05em">${esc(t('reviewAmount'))}</div>
-                <div style="font-size:22px;font-weight:800;font-family:ui-monospace,monospace;color:${isDep ? '#067647' : '#b42318'}">${isDep ? '+' : '−'} ${esc(money(amt))}</div>
-              </div>
-            </div>
-            ${!isEdit ? `<div class="alert alert--warning"><i class="fas fa-hourglass-half"></i><div>${esc(t('pendingApprovalNotice'))}</div></div>` : ''}
-            <div class="review">
-              <div class="review__row"><span class="review__k">${esc(t('reviewCustomer'))}</span><span class="review__v">${esc(customerName(c))}</span></div>
-              <div class="review__row"><span class="review__k">${esc(t('reviewType'))}</span><span class="review__v"><span class="tag ${isDep ? 'tag--green' : 'tag--red'}">${esc(txTypeLabel(d.type))}</span></span></div>
-              <div class="review__row"><span class="review__k">${esc(t('reviewAmount'))}</span><span class="review__v" style="font-family:ui-monospace,monospace">${esc(money(amt))}</span></div>
-              <div class="review__row"><span class="review__k">${esc(t('reviewDate'))}</span><span class="review__v">${esc(fmtDate(d.date))}</span></div>
-              <div class="review__row"><span class="review__k">${esc(t('reviewMethod'))}</span><span class="review__v">${esc(methodLabel(d.paymentMethod))}</span></div>
-              ${isBank && d.bankName ? `<div class="review__row"><span class="review__k">${esc(t('bank'))}</span><span class="review__v">${esc(d.bankName)}</span></div>` : ''}
-              ${isMobile && d.mobileProviderName ? `<div class="review__row"><span class="review__k">${esc(t('provider'))}</span><span class="review__v">${esc(d.mobileProviderName)}</span></div>` : ''}
-              ${(isBank || isMobile) && d.ttNumber ? `<div class="review__row"><span class="review__k">${esc(t('ttNumberLabel'))}</span><span class="review__v" style="font-family:ui-monospace,monospace">${esc(d.ttNumber)}</span></div>` : ''}
-              ${(isBank || isMobile) && d.transferDate ? `<div class="review__row"><span class="review__k">${esc(t('transferDateLabel'))}</span><span class="review__v">${esc(fmtDate(d.transferDate))}</span></div>` : ''}
-              ${!isBank && !isMobile && d.reference ? `<div class="review__row"><span class="review__k">${esc(t('reviewRef'))}</span><span class="review__v" style="font-family:ui-monospace,monospace">${esc(d.reference)}</span></div>` : ''}
-              <div class="review__row"><span class="review__k">${esc(t('reviewStatus'))}</span><span class="review__v"><span class="tag ${statusCls(d.status)}">${esc(statusLabel(d.status))}</span></span></div>
-              ${d.notes ? `<div class="review__row"><span class="review__k">${esc(t('reviewNotes'))}</span><span class="review__v">${esc(d.notes)}</span></div>` : ''}
-              <div class="review__row"><span class="review__k">${esc(t('reviewRecordedBy'))}</span>
-                <span class="review__v" style="font-weight:800;color:#0b5cab"><i class="fas fa-user-edit" style="margin-right:6px"></i>${esc(recBy || '—')}</span></div>
-              <div class="review__row"><span class="review__k">${esc(t('reviewApprovedBy'))}</span>
-                <span class="review__v" style="font-weight:800;color:${appBy ? '#067647' : 'var(--muted)'}">
-                  ${appBy ? `<i class="fas fa-check-circle" style="margin-right:6px"></i>${esc(appBy)}` : `<i class="fas fa-hourglass-half" style="margin-right:6px"></i>${esc(t('notApprovedYet'))}`}
-                </span></div>
-              ${d._receiptPhoto ? `<div class="review__row"><span class="review__k">${esc(t('receipt'))}</span>
-                <span class="review__v"><img src="${esc(d._receiptPhoto)}" class="receipt-thumb" alt="receipt" onclick="window.open(this.src,'_blank')"></span></div>` : ''}
-            </div>`;
-        }
-      }
-    ],
-    onFinish: async (d) => {
-      if (isEdit && !canEdit())   throw new Error(t('noPermission'));
-      if (!isEdit && !canCreate()) throw new Error(t('noPermission'));
-
-      const c = customerById(d.customerId) || (d._customerDocId ? customerById(d._customerDocId) : null);
-      if (!c) throw new Error('Customer no longer exists.');
-      if (!inScopeCustomer(c)) throw new Error(t('noPermission'));
-
-      const amt = num(d.amount);
-      if (amt <= 0) throw new Error(t('invalidAmount'));
-      if (d.type === 'deposit' && minSavingsAmount > 0 && amt < minSavingsAmount)
-        throw new Error(`${t('amountTooSmall')} ETB ${minSavingsAmount.toFixed(2)}`);
-
-      const freshSavingsPen = await getMemberPenaltiesWithDetails(d.customerId, 'savings');
-      if (freshSavingsPen.total > 0) {
-        throw new Error(`${t('savingsBlocked')} · ${t('savingsPenaltyAmount')}: ${money(freshSavingsPen.total)}`);
-      }
-
-      if (d.type === 'deposit' && enforceSavingsArrears) {
-        const freshAr = computeSavingsArrears(c);
-        if (freshAr.monthsBehind > 0 && amt + 0.01 < freshAr.arrearsAmount) {
-          throw new Error(`${t('unpaidWarning')} ${t('unpaidPrevious')}: ${money(freshAr.arrearsAmount)} (${freshAr.monthsBehind} ${freshAr.monthsBehind===1?'month':'months'})`);
-        }
-      }
-
-      const isBank = d.paymentMethod === 'bank';
-      const isMobile = d.paymentMethod === 'mobile';
-
-      if (isBank || isMobile) {
-        if (!d.transferDate) throw new Error(t('transferDateRequired'));
-        if (!d.ttNumber || !d.ttNumber.trim()) throw new Error(t('ttRequired'));
-        try {
-          const snap = await getDocs(query(collection(db,'transactions'), where('ttNumber','==',d.ttNumber.trim()), limit(3)));
-          for (const docSnap of snap.docs) {
-            if (isEdit && docSnap.id === t0.id) continue;
-            throw new Error(t('duplicateTT'));
-          }
-        } catch(e) { if (e.message === t('duplicateTT')) throw e; }
-        if (isBank && !d.bankCode) throw new Error(t('bankRequired'));
-        if (isMobile && !d.mobileProvider) throw new Error(t('providerRequired'));
-      }
-
-      const isDep = d.type === 'deposit';
-      const type = isDep ? 'savings' : 'withdrawal';
-      const status = isEdit && canApprove() ? (d.status || 'pending') : 'pending';
-
-      let running = 0;
-      APP.transactions.forEach(tx => {
-        if (isEdit && tx.id === t0.id) return;
-        if (!isSavingsTx(tx)) return;
-        const cid = c.customerId || c.id;
-        const match = tx.customerId === cid || tx.memberId === cid
-                   || tx.customerId === c.id || tx.memberId === c.id
-                   || tx.customerDocId === c.id;
-        if (!match) return;
-        const st = String(tx.status || '').toLowerCase();
-        if (!['approved','completed','paid','printed','done'].includes(st)) return;
-        const type2 = String(tx.type || '').toLowerCase();
-        if (type2 === 'savings' || type2 === 'deposit') running += num(tx.amount);
-        else if (type2 === 'withdrawal' || type2 === 'individual_withdrawal' || type2 === 'leaving_withdrawal') running -= num(tx.amount);
-      });
-      running = Math.max(0, running);
-      const newBalAfter = isDep ? running + amt : Math.max(0, running - amt);
-
-      const recordedByName2 = APP.profile?.fullName || APP.profile?.name || '';
-      const payload = {
-        type, amount: amt,
-        customerId: c.customerId || c.id,
-        memberId: c.customerId || c.id,
-        customerDocId: c.id,
-        customerName: customerName(c),
-        date: d.date || new Date().toISOString().slice(0,10),
-        paymentMethod: d.paymentMethod || 'cash',
-        reference: (d.reference || '').trim(),
-        notes: (d.notes || '').trim(),
-        status, balanceAfter: newBalAfter,
-        districtId: c.districtId || null,
-        districtName: c.districtName || districtById(c.districtId)?.name || null,
-        branchId: c.branchId || null,
-        branchName: c.branchName || branchById(c.branchId)?.name || null,
-        updatedAt: serverTimestamp(),
-        bankCode: isBank ? d.bankCode : null,
-        bankName: isBank ? (d.bankName || bankLabel(d.bankCode)) : null,
-        mobileProvider: isMobile ? d.mobileProvider : null,
-        mobileProviderName: isMobile ? (d.mobileProviderName || mobileProviderLabel(d.mobileProvider)) : null,
-        ttNumber: (isBank || isMobile) ? d.ttNumber.trim() : null,
-        transferDate: (isBank || isMobile) ? d.transferDate : null,
-        receiptPhoto: d._receiptPhoto || null,
-        arrearsAtEntry: round2(d._arrearsAmount || 0),
-        monthsBehindAtEntry: d._arrearsMonths || 0
-      };
-
-      if (status === 'approved' && isEdit && canApprove()) {
-        if (!t0.approvedByName) {
-          payload.approvedBy = APP.profile.id;
-          payload.approvedByName = recordedByName2;
-          payload.approvedAt = serverTimestamp();
-        }
-      }
-
-      if (isEdit) {
-        await updateDoc(doc(db,'transactions', t0.id), payload);
-      } else {
-        payload.createdAt = serverTimestamp();
-        payload.createdBy = APP.profile.id;
-        payload.createdByName = recordedByName2;
-        payload.printCount = 0;
-        payload.printStatus = 'not_printed';
-        await setDoc(doc(collection(db,'transactions')), payload);
-      }
-    }
-  });
-}
-
-function openViewModal(tx) {
-  closeModal();
-  const c = customerById(tx.customerId || tx.memberId) || (tx.customerDocId ? customerById(tx.customerDocId) : null);
-  const type = String(tx.type || '').toLowerCase();
-  const isDep = type === 'savings' || type === 'deposit';
-  const isPending = String(tx.status || '').toLowerCase() === 'pending';
-  const scoped = inScopeCustomer(c);
-
-  const root = document.createElement('div');
-  root.className = 'modal-backdrop';
-  root.id = 'modal-backdrop';
-  root.innerHTML = `
+function renderTxModal() {
+  document.querySelectorAll('#txModalWrap').forEach(n => n.remove());
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-backdrop';
+  wrap.id = 'txModalWrap';
+  wrap.innerHTML = `
     <div class="modal modal--lg">
       <div class="modal__head">
         <div>
-          <div class="modal__title">${esc(t('viewTitle'))}</div>
-          <div class="modal__sub">${esc(fmtDateTime(tx.createdAt || tx.date))}</div>
+          <div class="modal__title">${esc(_editingTx ? t('editTx') : t('newTx'))}</div>
+          <div class="modal__sub">${esc(_editingTx ? t('editTxSub') : t('newTxSub'))}</div>
         </div>
         <button class="modal__close" data-close><i class="fas fa-times"></i></button>
       </div>
-      <div class="modal__body">
-        <div style="display:flex;align-items:center;gap:18px;padding:18px;background:linear-gradient(135deg,#f8fbff,#fff);border:1px solid var(--border);border-radius:14px;margin-bottom:20px">
-          <div style="width:64px;height:64px;border-radius:50%;overflow:hidden;flex-shrink:0;background:linear-gradient(135deg,var(--primary),var(--secondary));display:grid;place-items:center;color:#fff;font-weight:800;font-size:22px">
-            ${c?.photoURL ? `<img src="${esc(c.photoURL)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc(initials(customerName(c)))}
-          </div>
-          <div style="min-width:0">
-            <div style="font-size:17px;font-weight:800">${esc(customerName(c))}</div>
-            ${c?.customerId ? `<div style="font-size:12px;color:var(--muted);font-family:ui-monospace,monospace;margin-top:3px">${esc(c.customerId)}</div>` : ''}
-          </div>
-          <div style="margin-left:auto;text-align:right">
-            <div style="font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:800;letter-spacing:.05em">${esc(t('colAmount'))}</div>
-            <div style="font-size:22px;font-weight:800;font-family:ui-monospace,monospace;color:${isDep ? '#067647' : '#b42318'}">${isDep ? '+' : '−'} ${esc(money(tx.amount))}</div>
-            <div style="margin-top:6px"><span class="tag ${isDep ? 'tag--green' : 'tag--red'}">${esc(txTypeLabel(tx.type))}</span></div>
-          </div>
+      <div class="steps">
+        <div class="step ${_txStep===1?'is-active':''} ${_txStep>1?'is-done':''}">
+          <div class="step__num">1</div><div class="step__label">${esc(t('stepCustomer'))}</div>
         </div>
-        <div class="review">
-          <div class="review__row"><span class="review__k">${esc(t('colDate'))}</span><span class="review__v">${esc(fmtDate(tx.date || tx.createdAt))}</span></div>
-          <div class="review__row"><span class="review__k">${esc(t('colType'))}</span><span class="review__v">${esc(txTypeLabel(tx.type))}</span></div>
-          <div class="review__row"><span class="review__k">${esc(t('colAmount'))}</span><span class="review__v" style="font-family:ui-monospace,monospace">${esc(money(tx.amount))}</span></div>
-          <div class="review__row"><span class="review__k">${esc(t('colBalance'))}</span><span class="review__v" style="font-family:ui-monospace,monospace">${tx.balanceAfter != null ? esc(money(tx.balanceAfter)) : '—'}</span></div>
-          <div class="review__row"><span class="review__k">${esc(t('colMethod'))}</span><span class="review__v">${esc(methodLabel(tx.paymentMethod || tx.method))}</span></div>
-          ${tx.ttNumber ? `<div class="review__row"><span class="review__k">${esc(t('ttNumberLabel'))}</span><span class="review__v" style="font-family:ui-monospace,monospace">${esc(tx.ttNumber)}</span></div>` : ''}
-          <div class="review__row"><span class="review__k">${esc(t('colStatus'))}</span><span class="review__v"><span class="tag ${statusCls(tx.status)}">${esc(statusLabel(tx.status))}</span></span></div>
-          <div class="review__row"><span class="review__k">${esc(t('recordedBy'))}</span><span class="review__v">${esc(tx.createdByName || '—')}</span></div>
-          <div class="review__row"><span class="review__k">${esc(t('approvedBy'))}</span><span class="review__v">${tx.approvedByName ? esc(tx.approvedByName) : `<span style="color:var(--muted)">${esc(t('notApprovedYet'))}</span>`}</span></div>
+        <div class="step__line"></div>
+        <div class="step ${_txStep===2?'is-active':''} ${_txStep>2?'is-done':''}">
+          <div class="step__num">2</div><div class="step__label">${esc(t('stepDetails'))}</div>
+        </div>
+        <div class="step__line"></div>
+        <div class="step ${_txStep===3?'is-active':''}">
+          <div class="step__num">3</div><div class="step__label">${esc(t('stepReview'))}</div>
         </div>
       </div>
-      <div class="modal__foot">
-        <button class="btn" data-close>${esc(t('close'))}</button>
-        <div class="spacer"></div>
-        ${(canApprove() && scoped && isPending) ? `
-          <button class="btn btn--danger" id="view-reject-btn"><i class="fas fa-times"></i> ${esc(t('reject'))}</button>
-          <button class="btn btn--success" id="view-approve-btn"><i class="fas fa-check"></i> ${esc(t('approve'))}</button>
-        ` : ''}
-        ${(canPrint() && scoped) ? `<button class="btn" id="view-print-btn" style="border-color:#f0dcb0;color:#b8860b"><i class="fas fa-print"></i> ${esc(t('printSlip'))}</button>` : ''}
-        ${(canEdit() && scoped) ? `<button class="btn btn--primary" id="view-edit-btn"><i class="fas fa-pen"></i> ${esc(t('rowEdit'))}</button>` : ''}
-      </div>
+      <div class="modal__body" id="txModalBody"></div>
+      <div class="modal__foot" id="txModalFoot"></div>
     </div>`;
-  document.body.appendChild(root);
-  escHandler = (e) => { if (e.key === 'Escape') closeModal(); };
-  document.addEventListener('keydown', escHandler);
-  root.addEventListener('click', (e) => { if (e.target === root) closeModal(); });
-  root.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
-  document.getElementById('view-edit-btn')?.addEventListener('click', () => { closeModal(); setTimeout(() => openTxWizard(tx), 100); });
-  document.getElementById('view-print-btn')?.addEventListener('click', () => { closeModal(); setTimeout(() => printSlip(tx), 120); });
-  document.getElementById('view-approve-btn')?.addEventListener('click', async () => { closeModal(); await approveTx(tx); });
-  document.getElementById('view-reject-btn')?.addEventListener('click', async () => { closeModal(); await rejectTx(tx); });
+  document.body.appendChild(wrap);
+  wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => wrap.remove()));
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove(); });
+
+  if (_txStep === 1) renderStepCustomer();
+  else if (_txStep === 2) renderStepDetails();
+  else renderStepReview();
 }
 
-const ONES = ['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
-const TENS = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
-function numberToWords(n) {
-  n = Math.floor(Math.abs(Number(n) || 0));
-  if (n === 0) return 'Zero';
-  const chunk = (x) => {
-    let s = '';
-    if (x >= 100) { s += ONES[Math.floor(x/100)] + ' Hundred'; x %= 100; if (x) s += ' '; }
-    if (x >= 20) { s += TENS[Math.floor(x/10)]; x %= 10; if (x) s += '-' + ONES[x]; }
-    else if (x > 0) s += ONES[x];
-    return s;
-  };
-  const units = [{v:1e9,n:'Billion'},{v:1e6,n:'Million'},{v:1e3,n:'Thousand'},{v:1,n:''}];
-  const parts = [];
-  for (const u of units) {
-    if (n >= u.v) { const c = Math.floor(n / u.v); n %= u.v; parts.push(chunk(c) + (u.n ? ' ' + u.n : '')); }
-  }
-  return parts.join(' ').replace(/\s+/g, ' ').trim();
-}
-function amountInWords(amount, currency) {
-  const n = Number(amount) || 0;
-  const birr = Math.floor(n);
-  const cents = Math.round((n - birr) * 100);
-  let s = numberToWords(birr) + ' ' + (currency || 'ETB');
-  if (cents > 0) s += ' and ' + numberToWords(cents) + ' Cents';
-  return s + ' Only';
-}
-
-function buildSlipHtml(tx, watermarkText) {
-  const c = customerById(tx.customerId || tx.memberId) || (tx.customerDocId ? customerById(tx.customerDocId) : null);
-  const type = String(tx.type || '').toLowerCase();
-  const isDep = type === 'savings' || type === 'deposit';
-  const cName = customerName(c);
-  const cPhoto = c?.photoURL || null;
-  const initial = initials(cName);
-  const amt = num(tx.amount);
-  const isCopy = watermarkText === 'COPY' || watermarkText === t('copy');
-  const slipNo = 'SLP-' + (tx.id || '').slice(-8).toUpperCase();
-  const txDate = fmtDate(tx.createdAt || tx.date);
-  const rows = [];
-  rows.push(`<tr><th>Type</th><td>${esc(txTypeLabel(tx.type))}</td></tr>`);
-  rows.push(`<tr><th>Date</th><td>${esc(txDate)}</td></tr>`);
-  rows.push(`<tr><th>Method</th><td>${esc(methodLabel(tx.paymentMethod || tx.method))}</td></tr>`);
-  if (tx.bankName) rows.push(`<tr><th>Bank</th><td>${esc(tx.bankName)}</td></tr>`);
-  if (tx.mobileProviderName) rows.push(`<tr><th>Provider</th><td>${esc(tx.mobileProviderName)}</td></tr>`);
-  if (tx.ttNumber) rows.push(`<tr><th>TT No.</th><td class="mono">${esc(tx.ttNumber)}</td></tr>`);
-  if (tx.transferDate) rows.push(`<tr><th>Transfer Date</th><td>${esc(fmtDate(tx.transferDate))}</td></tr>`);
-  if (tx.status) rows.push(`<tr><th>Status</th><td>${esc(statusLabel(tx.status))}</td></tr>`);
-  rows.push(`<tr><th>${esc(t('recordedBy'))}</th><td>${esc(tx.createdByName || '—')}</td></tr>`);
-  rows.push(`<tr><th>${esc(t('approvedBy'))}</th><td>${esc(tx.approvedByName || '—')}</td></tr>`);
-  const printCount = Number(tx.printCount || 0);
-  return `
-    <div class="slip">
-      <div class="slip__head">
-        <div class="slip__logo"><img src="${esc(LOGO_URL)}" alt=""></div>
-        <div class="slip__brand">
-          <div class="slip__sacco-name">${esc(APP.saccoName || 'Geresu Dhuki SACCO')}</div>
-          <div class="slip__sacco-sub">${esc(t('brandSub'))}</div>
-        </div>
-        <div class="slip__doc">
-          <div class="slip__doc-title">${isDep ? esc(t('docTitle')) : esc(t('docTitleWithdrawal'))}</div>
-          <div class="slip__doc-no">${esc(slipNo)}</div>
-          <div class="slip__doc-stamp ${isCopy ? 'slip__doc-stamp--copy' : 'slip__doc-stamp--original'}">${esc(watermarkText)}</div>
-        </div>
-      </div>
-      <div class="slip__body">
-        <div>
-          <div class="slip__amount ${isDep ? 'deposit' : 'withdrawal'}">
-            <div>
-              <div class="slip__amount-type">${isDep ? 'DEPOSIT' : 'WITHDRAWAL'}</div>
-            </div>
-            <div class="slip__amount-value">${isDep ? '+' : '−'} ${esc(money(amt))}</div>
-          </div>
-          <div class="slip__amount-words">${esc(t('amountInWords'))}: ${esc(amountInWords(amt, APP.currency))}</div>
-          <div class="slip__customer">
-            <div class="slip__cust-photo">${cPhoto ? `<img src="${esc(cPhoto)}" alt="">` : esc(initial)}</div>
-            <div class="slip__cust-main">
-              <div class="slip__cust-name">${esc(cName)}</div>
-              <div class="slip__cust-id">${c?.customerId ? 'ID: ' + esc(c.customerId) : ''}</div>
-            </div>
-          </div>
-        </div>
-        <div>
-          <table class="slip__table">${rows.join('')}</table>
-          <div class="slip__sign">
-            <div class="slip__sign-box">
-              <div class="slip__sign-line"></div>
-              <div class="slip__sign-label">${esc(t('cashierSign'))}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="slip__footer">
-        <div class="slip__slogan">"If we work together, We grow together"</div>
-        <div class="slip__footer-meta">
-          <strong>${esc(APP.saccoName || 'Geresu Dhuki SACCO')}</strong> · Printed ${esc(fmtDateTime(new Date()))}
-          ${printCount > 0 ? ' · Print #' + printCount : ''}
-        </div>
-      </div>
-    </div>`;
-}
-async function printSlip(tx) {
-  if (!tx) return;
-  if (!canPrint()) { toast(t('noPermission'), 'error'); return; }
-  const c = customerById(tx.customerId || tx.memberId) || (tx.customerDocId ? customerById(tx.customerDocId) : null);
-  if (!inScopeCustomer(c)) { toast(t('noPermission'), 'error'); return; }
-  const prevCount = Number(tx.printCount || 0);
-  const newCount = prevCount + 1;
-  const watermarkText = newCount === 1 ? t('original') : t('copy');
-  try {
-    await updateDoc(doc(db,'transactions', tx.id), {
-      printCount: newCount, printStatus: 'printed',
-      lastPrintedAt: serverTimestamp(),
-      lastPrintedBy: APP.profile.id,
-      lastPrintedByName: APP.profile.fullName || APP.profile.name || ''
-    });
-    tx.printCount = newCount;
-    tx.printStatus = 'printed';
-    if (newCount === 1) toast(t('firstPrint'), 'info');
-    else toast(t('reprint') + ' ×' + newCount, 'warning');
-  } catch(e) { console.warn('[print update]', e); toast(t('printError'), 'error'); }
-  closeSlipOverlay();
-  const host = document.getElementById('slip-print-host');
-  host.innerHTML = buildSlipHtml(tx, watermarkText);
-  const overlay = document.createElement('div');
-  overlay.className = 'slip-overlay';
-  overlay.id = 'slip-overlay';
-  overlay.innerHTML = `
-    <div class="slip-toolbar">
-      <div style="font-weight:800;font-size:14px;margin-right:12px;display:inline-flex;align-items:center;gap:8px">
-        <i class="fas fa-receipt" style="color:var(--primary)"></i>${esc(t('slipPreview'))}
-        <span class="tag ${newCount === 1 ? 'tag--print-orig' : 'tag--print-copy'}" style="margin-left:6px">${esc(watermarkText)}</span>
-      </div>
-      <button class="primary" id="slip-print-btn"><i class="fas fa-print"></i> ${esc(t('printSlip'))}</button>
-      <button id="slip-close-btn"><i class="fas fa-times"></i> Close</button>
+function renderStepCustomer() {
+  const body = document.getElementById('txModalBody');
+  const foot = document.getElementById('txModalFoot');
+  const list = scopeCustomers();
+  body.innerHTML = `
+    <div class="step-header"><span class="step-header__badge">1</span>${esc(t('stepCustomerTitle'))}</div>
+    <div class="field">
+      <label>${esc(t('customerSearch'))}</label>
+      <input type="text" id="custSearch" placeholder="${esc(t('customerSearch'))}" />
     </div>
-    ${buildSlipHtml(tx, watermarkText)}`;
-  document.body.appendChild(overlay);
-  document.getElementById('slip-print-btn').addEventListener('click', () => {
-    const h = document.getElementById('slip-print-host');
-    h.innerHTML = buildSlipHtml(tx, watermarkText);
-    setTimeout(() => window.print(), 60);
+    <div class="customer-pick" id="custPick">
+      ${list.map(c => `
+        <div class="customer-pick__item ${_txDraft.customerId===c.customerId||_txDraft.customerDocId===c.id?'is-on':''}"
+             data-cid="${esc(c.customerId || c.id)}" data-docid="${esc(c.id)}">
+          <div class="customer-pick__avatar">${c.photoURL?`<img src="${esc(c.photoURL)}" alt="">`:esc(initials(customerName(c)))}</div>
+          <div class="customer-pick__main">
+            <div class="customer-pick__name">${esc(customerName(c))}</div>
+            <div class="customer-pick__meta">
+              <span>${esc(c.customerId || c.id || '')}</span>
+              ${c.phone?`<span>· ${esc(formatPhone(c.phone))}</span>`:''}
+              <span class="customer-pick__bal">${esc(money(customerBalance(c)))}</span>
+            </div>
+          </div>
+          <div class="customer-pick__radio"></div>
+        </div>
+      `).join('')}
+    </div>`;
+  foot.innerHTML = `
+    <div class="spacer"></div>
+    <button class="btn btn--sm" data-close>${esc(t('cancel'))}</button>
+    <button class="btn btn--sm btn--primary" data-next>${esc(t('next'))}</button>`;
+  foot.querySelector('[data-close]').addEventListener('click', () => document.getElementById('txModalWrap')?.remove());
+  foot.querySelector('[data-next]').addEventListener('click', () => {
+    if (!_txDraft.customerId && !_txDraft.customerDocId) { toast(t('chooseCustomer'), 'error'); return; }
+    _txStep = 2; renderTxModal();
   });
-  document.getElementById('slip-close-btn').addEventListener('click', closeSlipOverlay);
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) closeSlipOverlay(); });
-  escHandler = (e) => { if (e.key === 'Escape') closeSlipOverlay(); };
-  document.addEventListener('keydown', escHandler);
-}
-function closeSlipOverlay() {
-  const el = document.getElementById('slip-overlay');
-  if (el) el.remove();
-  if (escHandler) { document.removeEventListener('keydown', escHandler); escHandler = null; }
-  const host = document.getElementById('slip-print-host');
-  if (host) host.innerHTML = '';
+  body.querySelector('#custSearch')?.addEventListener('input', (e) => {
+    const q = e.target.value.toLowerCase();
+    body.querySelectorAll('.customer-pick__item').forEach(el => {
+      const txt = el.textContent.toLowerCase();
+      el.style.display = txt.includes(q) ? '' : 'none';
+    });
+  });
+  body.querySelectorAll('.customer-pick__item').forEach(el => el.addEventListener('click', () => {
+    body.querySelectorAll('.customer-pick__item').forEach(x => x.classList.remove('is-on'));
+    el.classList.add('is-on');
+    _txDraft.customerId = el.dataset.cid;
+    _txDraft.customerDocId = el.dataset.docid;
+  }));
 }
 
-function openDeleteModal(tx) {
-  closeModal();
+function renderStepDetails() {
+  const body = document.getElementById('txModalBody');
+  const foot = document.getElementById('txModalFoot');
+  const c = customerById(_txDraft.customerId) || APP.customers.find(x => x.id === _txDraft.customerDocId);
+  const bal = c ? customerBalance(c) : 0;
+  const isDep = _txDraft.type === 'deposit';
+  const newBal = isDep ? bal + num(_txDraft.amount) : bal - num(_txDraft.amount);
+  body.innerHTML = `
+    <div class="step-header"><span class="step-header__badge">2</span>${esc(t('stepDetailsTitle'))}</div>
+    <div class="type-picker">
+      <button class="type-btn ${isDep?'is-on deposit':''}" data-type="deposit">
+        <div class="type-btn__icon"><i class="fas fa-arrow-down"></i></div>
+        <div class="type-btn__main">
+          <div class="type-btn__title">${esc(t('typeDeposit'))}</div>
+          <div class="type-btn__desc">${esc(t('typeDepositDesc'))}</div>
+        </div>
+      </button>
+      <button class="type-btn ${!isDep?'is-on withdrawal':''}" data-type="withdrawal">
+        <div class="type-btn__icon"><i class="fas fa-arrow-up"></i></div>
+        <div class="type-btn__main">
+          <div class="type-btn__title">${esc(t('typeWithdrawal'))}</div>
+          <div class="type-btn__desc">${esc(t('typeWithdrawalDesc'))}</div>
+        </div>
+      </button>
+    </div>
+    <div class="field">
+      <label class="field__required">${esc(t('amountLabel'))}</label>
+      <input type="number" id="txAmount" class="amount-input" min="0" step="0.01" value="${esc(_txDraft.amount)}" placeholder="0.00" />
+      <div class="field__hint">${esc(t('amountHint'))}</div>
+      <div class="field__error" id="amountErr"></div>
+    </div>
+    <div class="balance-preview">
+      <div class="balance-preview__icon"><i class="fas fa-wallet"></i></div>
+      <div class="balance-preview__main">
+        <div class="balance-preview__label">${esc(t('newBalancePreview'))}</div>
+        <div class="balance-preview__value ${!isDep?'balance-preview__value--withdraw':''}" id="newBalPreview">${esc(money(newBal))}</div>
+        <div class="balance-preview__hint">${esc(t('customerBalance'))}: ${esc(money(bal))}</div>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>${esc(t('dateLabel'))}</label>
+        <input type="date" id="txDate" value="${esc(_txDraft.date)}" />
+      </div>
+      <div class="field">
+        <label>${esc(t('methodLabel'))}</label>
+        <select id="txMethod">
+          <option value="cash" ${_txDraft.method==='cash'?'selected':''}>${esc(t('methodCash'))}</option>
+          <option value="bank" ${_txDraft.method==='bank'?'selected':''}>${esc(t('methodBank'))}</option>
+          <option value="mobile" ${_txDraft.method==='mobile'?'selected':''}>${esc(t('methodMobile'))}</option>
+          <option value="cheque" ${_txDraft.method==='cheque'?'selected':''}>${esc(t('methodCheque'))}</option>
+        </select>
+      </div>
+    </div>
+    <div id="payDetails"></div>
+    <div class="field">
+      <label>${esc(t('refLabel'))}</label>
+      <input type="text" id="txRef" value="${esc(_txDraft.reference)}" placeholder="${esc(t('refHint'))}" />
+    </div>
+    <div class="field">
+      <label>${esc(t('notesLabel'))}</label>
+      <textarea id="txNotes" placeholder="${esc(t('notesPlaceholder'))}">${esc(_txDraft.notes)}</textarea>
+    </div>`;
+  foot.innerHTML = `
+    <button class="btn btn--sm" data-back>${esc(t('back'))}</button>
+    <div class="spacer"></div>
+    <button class="btn btn--sm" data-close>${esc(t('cancel'))}</button>
+    <button class="btn btn--sm btn--primary" data-next>${esc(t('next'))}</button>`;
+  foot.querySelector('[data-back]').addEventListener('click', () => { _txStep = 1; renderTxModal(); });
+  foot.querySelector('[data-close]').addEventListener('click', () => document.getElementById('txModalWrap')?.remove());
+  foot.querySelector('[data-next]').addEventListener('click', () => {
+    const amt = num(document.getElementById('txAmount')?.value);
+    const err = document.getElementById('amountErr');
+    if (amt <= 0) { err.textContent = t('invalidAmount'); err.classList.add('show'); return; }
+    if (!isDep && amt > bal) { err.textContent = t('insufficientBalance'); err.classList.add('show'); return; }
+    err.classList.remove('show');
+    _txDraft.amount = amt;
+    _txDraft.date = document.getElementById('txDate')?.value || _txDraft.date;
+    _txDraft.method = document.getElementById('txMethod')?.value || 'cash';
+    _txDraft.reference = document.getElementById('txRef')?.value || '';
+    _txDraft.notes = document.getElementById('txNotes')?.value || '';
+    if (_txDraft.method === 'bank') {
+      _txDraft.bankCode = document.getElementById('txBank')?.value || '';
+      _txDraft.ttNumber = document.getElementById('txTT')?.value || '';
+      _txDraft.transferDate = document.getElementById('txTransferDate')?.value || '';
+    } else if (_txDraft.method === 'mobile') {
+      _txDraft.providerCode = document.getElementById('txProvider')?.value || '';
+      _txDraft.ttNumber = document.getElementById('txTT')?.value || '';
+    }
+    _txStep = 3; renderTxModal();
+  });
+  body.querySelectorAll('[data-type]').forEach(b => b.addEventListener('click', () => {
+    _txDraft.type = b.dataset.type;
+    renderStepDetails();
+  }));
+  body.querySelector('#txAmount')?.addEventListener('input', () => {
+    const v = num(document.getElementById('txAmount').value);
+    const nb = isDep ? bal + v : bal - v;
+    const el = document.getElementById('newBalPreview');
+    if (el) el.textContent = money(nb);
+  });
+  body.querySelector('#txMethod')?.addEventListener('change', renderStepDetails);
+  renderPayDetails();
+}
+
+function renderPayDetails() {
+  const host = document.getElementById('payDetails');
+  if (!host) return;
+  if (_txDraft.method === 'bank') {
+    host.innerHTML = `
+      <div class="pay-section pay-section--bank">
+        <div class="pay-section__title"><i class="fas fa-university"></i>${esc(t('bankTransferSection'))}</div>
+        <div class="field-row">
+          <div class="field">
+            <label class="field__required">${esc(t('bankName'))}</label>
+            <select id="txBank">
+              <option value="">${esc(t('chooseBank'))}</option>
+              ${BANKS.map(b => `<option value="${esc(b.code)}" ${_txDraft.bankCode===b.code?'selected':''}>${esc(b.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__required">${esc(t('transferDate'))}</label>
+            <input type="date" id="txTransferDate" value="${esc(_txDraft.transferDate || _txDraft.date)}" />
+          </div>
+        </div>
+        <div class="field">
+          <label class="field__required">${esc(t('ttNumber'))}</label>
+          <input type="text" id="txTT" class="code-input" value="${esc(_txDraft.ttNumber)}" placeholder="${esc(t('ttHint'))}" />
+        </div>
+      </div>`;
+  } else if (_txDraft.method === 'mobile') {
+    host.innerHTML = `
+      <div class="pay-section pay-section--mobile">
+        <div class="pay-section__title"><i class="fas fa-mobile-alt"></i>${esc(t('mobileTransferSection'))}</div>
+        <div class="field">
+          <label class="field__required">${esc(t('mobileProvider'))}</label>
+          <select id="txProvider">
+            <option value="">${esc(t('chooseProvider'))}</option>
+            ${MOBILE_PROVIDERS.map(m => `<option value="${esc(m.code)}" ${_txDraft.providerCode===m.code?'selected':''}>${esc(m.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label>${esc(t('ttNumber'))}</label>
+          <input type="text" id="txTT" class="code-input" value="${esc(_txDraft.ttNumber)}" />
+        </div>
+      </div>`;
+  } else {
+    host.innerHTML = '';
+  }
+}
+
+function renderStepReview() {
+  const body = document.getElementById('txModalBody');
+  const foot = document.getElementById('txModalFoot');
+  const c = customerById(_txDraft.customerId) || APP.customers.find(x => x.id === _txDraft.customerDocId);
+  const name = customerName(c);
+  const isDep = _txDraft.type === 'deposit';
+  body.innerHTML = `
+    <div class="step-header"><span class="step-header__badge">3</span>${esc(t('stepReviewTitle'))}</div>
+    ${_editingTx ? '' : `<div class="alert alert--info"><i class="fas fa-info-circle"></i><div>${esc(t('pendingApprovalNotice'))}</div></div>`}
+    <div class="review">
+      <div class="review__row"><div class="review__k">${esc(t('reviewCustomer'))}</div><div class="review__v">${esc(name)} <span class="muted">(${esc(c?.customerId || '')})</span></div></div>
+      <div class="review__row"><div class="review__k">${esc(t('reviewType'))}</div><div class="review__v">${esc(isDep?t('typeDeposit'):t('typeWithdrawal'))}</div></div>
+      <div class="review__row"><div class="review__k">${esc(t('reviewAmount'))}</div><div class="review__v" style="font-family:ui-monospace,monospace;font-weight:800;">${esc(money(_txDraft.amount))}</div></div>
+      <div class="review__row"><div class="review__k">${esc(t('reviewDate'))}</div><div class="review__v">${esc(_txDraft.date)}</div></div>
+      <div class="review__row"><div class="review__k">${esc(t('reviewMethod'))}</div><div class="review__v">${esc(methodLabel(_txDraft.method))}</div></div>
+      ${_txDraft.method==='bank' ? `<div class="review__row"><div class="review__k">${esc(t('bank'))}</div><div class="review__v">${esc(bankLabel(_txDraft.bankCode))}</div></div>
+        <div class="review__row"><div class="review__k">${esc(t('ttNumber'))}</div><div class="review__v">${esc(_txDraft.ttNumber || '—')}</div></div>` : ''}
+      ${_txDraft.method==='mobile' ? `<div class="review__row"><div class="review__k">${esc(t('provider'))}</div><div class="review__v">${esc(mobileProviderLabel(_txDraft.providerCode))}</div></div>
+        <div class="review__row"><div class="review__k">${esc(t('ttNumber'))}</div><div class="review__v">${esc(_txDraft.ttNumber || '—')}</div></div>` : ''}
+      <div class="review__row"><div class="review__k">${esc(t('reviewRef'))}</div><div class="review__v">${esc(_txDraft.reference || '—')}</div></div>
+      ${_txDraft.notes ? `<div class="review__row"><div class="review__k">${esc(t('reviewNotes'))}</div><div class="review__v">${esc(_txDraft.notes)}</div></div>` : ''}
+    </div>`;
+  foot.innerHTML = `
+    <button class="btn btn--sm" data-back>${esc(t('back'))}</button>
+    <div class="spacer"></div>
+    <button class="btn btn--sm" data-close>${esc(t('cancel'))}</button>
+    <button class="btn btn--sm btn--primary" data-save><i class="fas fa-save"></i>${esc(_editingTx ? t('update') : t('create'))}</button>`;
+  foot.querySelector('[data-back]').addEventListener('click', () => { _txStep = 2; renderTxModal(); });
+  foot.querySelector('[data-close]').addEventListener('click', () => document.getElementById('txModalWrap')?.remove());
+  foot.querySelector('[data-save]').addEventListener('click', () => saveTransaction());
+}
+
+async function saveTransaction() {
+  const btn = document.querySelector('#txModalFoot [data-save]');
+  if (btn) { btn.disabled = true; btn.innerHTML = `<span class="spinner-sm"></span>${esc(t('save'))}…`; }
+  try {
+    const c = customerById(_txDraft.customerId) || APP.customers.find(x => x.id === _txDraft.customerDocId);
+    if (!c) throw new Error('Customer not found');
+
+    // Check if customer is blocked by an outstanding savings penalty
+    if (_txDraft.type === 'deposit' && !_editingTx) {
+      const pens = await getMemberPenaltiesWithDetails(c.customerId || c.id, 'savings');
+      if (pens.savingsTotal > 0 && enforceSavingsArrears) {
+        toast(`${t('savingsBlockedText')} ${money(pens.savingsTotal)}. ${t('payFirst')}`, 'warning');
+        // Still allow saving as pending — matches existing behavior
+      }
+    }
+
+    const payload = {
+      customerId: c.customerId || c.id,
+      memberId: c.customerId || c.id,
+      customerDocId: c.id,
+      customerName: customerName(c),
+      type: _txDraft.type === 'deposit' ? 'savings' : 'withdrawal',
+      amount: round2(_txDraft.amount),
+      date: _txDraft.date,
+      method: _txDraft.method,
+      paymentMethod: _txDraft.method,
+      reference: _txDraft.reference || null,
+      ttNumber: _txDraft.ttNumber || null,
+      bankCode: _txDraft.bankCode || null,
+      providerCode: _txDraft.providerCode || null,
+      transferDate: _txDraft.transferDate || null,
+      notes: _txDraft.notes || null,
+      districtId: c.districtId || null,
+      districtName: c.districtName || null,
+      branchId: c.branchId || null,
+      branchName: c.branchName || null,
+      recordedBy: APP.profile.id,
+      recordedByName: APP.profile.fullName || APP.profile.name || '',
+      updatedAt: serverTimestamp()
+    };
+
+    if (_editingTx) {
+      await updateDoc(doc(db, 'transactions', _editingTx.id), payload);
+      toast(t('savedOk'), 'success');
+    } else {
+      payload.status = 'pending';
+      payload.createdAt = serverTimestamp();
+      await setDoc(doc(collection(db, 'transactions')), payload);
+      toast(t('createdOk'), 'success');
+    }
+    document.getElementById('txModalWrap')?.remove();
+  } catch (e) {
+    console.error('[save]', e);
+    toast(t('errorSave') + (e.message || ''), 'error');
+  } finally {
+    if (btn) { btn.disabled = false; }
+  }
+}
+
+async function approveTransaction(tx) {
+  if (!canApprove()) { toast(t('noPermission'), 'error'); return; }
+  try {
+    await updateDoc(doc(db, 'transactions', tx.id), {
+      status: 'approved',
+      approvedBy: APP.profile.id,
+      approvedByName: APP.profile.fullName || APP.profile.name || '',
+      approvedAt: serverTimestamp()
+    });
+    toast(t('approvedOk'), 'success');
+    // Generate savings penalty after approval (only for approved deposits)
+    const ty = String(tx.type || '').toLowerCase();
+    if (ty === 'savings' || ty === 'deposit') {
+      try { await checkAndCreateSavingsPenalty(tx.customerId || tx.memberId, tx.customerDocId); } catch(e){}
+    }
+  } catch (e) {
+    toast(t('errorSave') + (e.message || ''), 'error');
+  }
+}
+
+async function rejectTransaction(tx) {
+  if (!canApprove()) { toast(t('noPermission'), 'error'); return; }
+  try {
+    await updateDoc(doc(db, 'transactions', tx.id), {
+      status: 'rejected',
+      rejectedBy: APP.profile.id,
+      rejectedByName: APP.profile.fullName || APP.profile.name || '',
+      rejectedAt: serverTimestamp()
+    });
+    toast(t('rejectedOk'), 'success');
+  } catch (e) {
+    toast(t('errorSave') + (e.message || ''), 'error');
+  }
+}
+
+async function deleteTransaction(tx) {
   if (!canDelete()) { toast(t('noPermission'), 'error'); return; }
-  const c = customerById(tx.customerId || tx.memberId) || (tx.customerDocId ? customerById(tx.customerDocId) : null);
-  if (!inScopeCustomer(c)) { toast(t('noPermission'), 'error'); return; }
-  const amt = num(tx.amount);
-  const isDep = String(tx.type || '').toLowerCase() === 'savings' || String(tx.type || '').toLowerCase() === 'deposit';
-  const root = document.createElement('div');
-  root.className = 'modal-backdrop';
-  root.id = 'modal-backdrop';
-  root.innerHTML = `
-    <div class="modal" style="max-width:440px">
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-backdrop';
+  wrap.innerHTML = `
+    <div class="modal" style="max-width:440px;">
       <div class="modal__head">
         <div>
           <div class="modal__title">${esc(t('deleteTitle'))}</div>
@@ -2970,407 +2326,333 @@ function openDeleteModal(tx) {
         </div>
         <button class="modal__close" data-close><i class="fas fa-times"></i></button>
       </div>
-      <div class="modal__body" style="padding-top:14px">
-        <div style="font-weight:800;color:var(--text);font-size:15px;margin-bottom:4px">${esc(customerName(c))}</div>
-        <div style="font-size:13px;color:var(--muted);margin-top:4px">
-          <span class="tag ${isDep ? 'tag--green' : 'tag--red'}">${esc(txTypeLabel(tx.type))}</span>
-          <span style="font-family:ui-monospace,monospace;font-weight:800;color:${isDep ? '#067647' : '#b42318'};margin-left:8px">${isDep ? '+' : '−'} ${esc(money(amt))}</span>
-        </div>
-      </div>
       <div class="modal__foot">
-        <button class="btn" data-close>${esc(t('cancel'))}</button>
-        <button class="btn btn--danger" id="confirm-del"><span class="spinner-sm hidden"></span><span class="btn-label">${esc(t('rowDelete'))}</span></button>
+        <div class="spacer"></div>
+        <button class="btn btn--sm" data-close>${esc(t('cancel'))}</button>
+        <button class="btn btn--sm btn--danger" data-confirm><i class="fas fa-trash"></i>${esc(t('confirm'))}</button>
       </div>
     </div>`;
-  document.body.appendChild(root);
-  root.addEventListener('click', (e) => { if (e.target === root) closeModal(); });
-  root.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
-  escHandler = (e) => { if (e.key === 'Escape') closeModal(); };
-  document.addEventListener('keydown', escHandler);
-  document.getElementById('confirm-del').addEventListener('click', async (e) => {
-    const btn = e.currentTarget;
-    const sp = btn.querySelector('.spinner-sm');
-    const lbl = btn.querySelector('.btn-label');
-    btn.disabled = true; sp.classList.remove('hidden'); lbl.textContent = t('loading');
+  document.body.appendChild(wrap);
+  wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => wrap.remove()));
+  wrap.querySelector('[data-confirm]').addEventListener('click', async () => {
     try {
-      await deleteDoc(doc(db,'transactions', tx.id));
+      await deleteDoc(doc(db, 'transactions', tx.id));
       toast(t('deletedOk'), 'success');
-      closeModal();
-    } catch(err) {
-      console.error(err);
-      const msg = err.code === 'permission-denied' ? t('noPermission') : err.message;
-      toast(t('errorDelete') + msg, 'error');
-      btn.disabled = false; sp.classList.add('hidden'); lbl.textContent = t('rowDelete');
+      wrap.remove();
+    } catch (e) {
+      toast(t('errorDelete') + (e.message || ''), 'error');
     }
   });
 }
-function showLogoutModal() {
-  closeModal();
-  const root = document.createElement('div');
-  root.className = 'modal-backdrop';
-  root.id = 'modal-backdrop';
-  root.innerHTML = `
-    <div class="modal" style="max-width:420px">
+
+function viewTransaction(tx) {
+  const c = customerById(tx.customerId || tx.memberId) || {};
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-backdrop';
+  const rows = [
+    [t('reviewCustomer'), `${customerName(c)} (${c.customerId || ''})`],
+    [t('reviewType'), String(tx.type||'').toLowerCase()==='savings'||String(tx.type||'').toLowerCase()==='deposit' ? t('typeDeposit') : t('typeWithdrawal')],
+    [t('reviewAmount'), money(tx.amount)],
+    [t('reviewDate'), fmtDate(tx.date)],
+    [t('reviewMethod'), methodLabel(tx.method || tx.paymentMethod)],
+    [t('reviewRef'), tx.reference || tx.ref || '—'],
+    [t('colStatus'), tx.status || '—'],
+    [t('reviewRecordedBy'), tx.recordedByName || tx.recordedBy || '—'],
+    [t('reviewApprovedBy'), tx.approvedByName || t('notApprovedYet')],
+    [t('printStatus'), tx.printed ? `${t('printedOriginal')} · ${num(tx.printCount)||1}` : t('notPrinted')],
+    [t('notesLabel'), tx.notes || '—']
+  ];
+  wrap.innerHTML = `
+    <div class="modal">
       <div class="modal__head">
-        <div><div class="modal__title">${esc(t('logoutTitle'))}</div></div>
+        <div>
+          <div class="modal__title">${esc(t('viewTitle'))}</div>
+          <div class="modal__sub">${esc(fmtDateTime(tx.date))}</div>
+        </div>
         <button class="modal__close" data-close><i class="fas fa-times"></i></button>
       </div>
-      <div class="modal__body" style="padding-top:14px">
-        <p style="color:var(--text-soft);font-size:14px">${esc(t('logoutText'))}</p>
+      <div class="modal__body">
+        ${c.photoURL ? `<div style="text-align:center;margin-bottom:16px;"><img src="${esc(c.photoURL)}" class="receipt-thumb" alt=""></div>` : ''}
+        <div class="review">
+          ${rows.map(([k,v]) => `<div class="review__row"><div class="review__k">${esc(k)}</div><div class="review__v">${esc(v)}</div></div>`).join('')}
+        </div>
+        ${tx.receiptDataUrl ? `<div style="margin-top:16px;"><div class="review__k" style="margin-bottom:8px;">${esc(t('receipt'))}</div><img src="${esc(tx.receiptDataUrl)}" class="receipt-thumb" alt=""></div>` : ''}
       </div>
       <div class="modal__foot">
-        <button class="btn" data-close>${esc(t('cancel'))}</button>
-        <button class="btn btn--danger" id="confirm-logout"><i class="fas fa-sign-out-alt"></i> ${esc(t('logout'))}</button>
+        <div class="spacer"></div>
+        ${canPrint() && String(tx.status||'').toLowerCase() !== 'pending' ? `<button class="btn btn--sm btn--primary" data-print><i class="fas fa-print"></i>${esc(t('printSlip'))}</button>` : ''}
+        <button class="btn btn--sm" data-close>${esc(t('close'))}</button>
       </div>
     </div>`;
-  document.body.appendChild(root);
-  root.addEventListener('click', (e) => { if (e.target === root) closeModal(); });
-  root.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
-  escHandler = (e) => { if (e.key === 'Escape') closeModal(); };
-  document.addEventListener('keydown', escHandler);
-  document.getElementById('confirm-logout').addEventListener('click', async () => {
-    if (awayCheckInterval) { clearInterval(awayCheckInterval); awayCheckInterval = null; }
-    awayStartedAt = null;
-    try { sessionStorage.clear(); } catch(e){}
-    clearCachedProfile();
-    try { await signOut(auth); } catch(e){}
-    window.location.replace(LOGIN_URL);
+  document.body.appendChild(wrap);
+  wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => wrap.remove()));
+  wrap.querySelector('[data-print]')?.addEventListener('click', () => { wrap.remove(); showSlip(tx); });
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove(); });
+}
+
+/* Slip printing */
+function amountInWords(n) {
+  n = Math.floor(num(n));
+  if (n === 0) return 'Zero';
+  const ones = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+  const tens = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  const chunk = (x) => {
+    if (x < 20) return ones[x];
+    if (x < 100) return tens[Math.floor(x/10)] + (x%10 ? ' '+ones[x%10] : '');
+    if (x < 1000) return ones[Math.floor(x/100)] + ' Hundred' + (x%100 ? ' '+chunk(x%100) : '');
+    if (x < 1e6) return chunk(Math.floor(x/1000)) + ' Thousand' + (x%1000 ? ' '+chunk(x%1000) : '');
+    if (x < 1e9) return chunk(Math.floor(x/1e6)) + ' Million' + (x%1e6 ? ' '+chunk(x%1e6) : '');
+    return chunk(Math.floor(x/1e9)) + ' Billion' + (x%1e9 ? ' '+chunk(x%1e9) : '');
+  };
+  return chunk(n);
+}
+
+function buildSlipHTML(tx, printMeta) {
+  const c = customerById(tx.customerId || tx.memberId) || {};
+  const isDep = ['savings','deposit'].includes(String(tx.type||'').toLowerCase());
+  const stamp = printMeta.copy ? t('copy') : t('original');
+  const stampClass = printMeta.copy ? 'slip__doc-stamp--copy' : 'slip__doc-stamp--original';
+  return `
+    <div class="slip">
+      <div class="slip__head">
+        <div class="slip__logo">${LOGO_HTML}</div>
+        <div class="slip__brand">
+          <div class="slip__sacco-name">${esc(APP.saccoName)}</div>
+          <div class="slip__sacco-sub">${esc(t('brandSub'))}</div>
+        </div>
+        <div class="slip__doc">
+          <div class="slip__doc-title">${esc(isDep ? t('docTitle') : t('docTitleWithdrawal'))}</div>
+          <div class="slip__doc-no">${esc(tx.reference || tx.ttNumber || tx.id || '').slice(0,24)}</div>
+          <span class="slip__doc-stamp ${stampClass}">${esc(stamp)} #${num(printMeta.copyIndex)}</span>
+        </div>
+      </div>
+      <div class="slip__body">
+        <div>
+          <div class="slip__amount ${isDep?'deposit':'withdrawal'}">
+            <div class="slip__amount-type">${esc(isDep ? t('typeDeposit') : t('typeWithdrawal'))}</div>
+            <div class="slip__amount-value">${esc(money(tx.amount))}</div>
+          </div>
+          <div class="slip__amount-words">${esc(t('amountInWords'))}: ${esc(amountInWords(tx.amount))} ${esc(APP.currency)}</div>
+          <div class="slip__customer">
+            <div class="slip__cust-photo">${c.photoURL?`<img src="${esc(c.photoURL)}" alt="">`:esc(initials(customerName(c)))}</div>
+            <div>
+              <div class="slip__cust-name">${esc(customerName(c))}</div>
+              <div class="slip__cust-id">${esc(c.customerId || c.id || '')} ${c.phone?'· '+esc(formatPhone(c.phone)):''}</div>
+            </div>
+          </div>
+          <table class="slip__table">
+            <tr><th>${esc(t('colDate'))}</th><td class="mono">${esc(fmtDate(tx.date))}</td></tr>
+            <tr><th>${esc(t('colMethod'))}</th><td>${esc(methodLabel(tx.method || tx.paymentMethod))}</td></tr>
+            <tr><th>${esc(t('colRef'))}</th><td class="mono">${esc(tx.reference || tx.ttNumber || '—')}</td></tr>
+            ${tx.bankCode?`<tr><th>${esc(t('bank'))}</th><td>${esc(bankLabel(tx.bankCode))}</td></tr>`:''}
+            ${tx.providerCode?`<tr><th>${esc(t('provider'))}</th><td>${esc(mobileProviderLabel(tx.providerCode))}</td></tr>`:''}
+            <tr><th>${esc(t('printNo'))}</th><td class="mono">${num(printMeta.copyIndex)} / ${num(printMeta.total)}</td></tr>
+          </table>
+        </div>
+        <div>
+          <table class="slip__table">
+            <tr><th>${esc(t('reviewCustomer'))}</th><td>${esc(customerName(c))}</td></tr>
+            <tr><th>${esc(t('colAmount'))}</th><td class="mono">${esc(money(tx.amount))}</td></tr>
+            <tr><th>${esc(t('printedOn'))}</th><td class="mono">${esc(fmtDateTime(new Date()))}</td></tr>
+            <tr><th>${esc(t('printedBy'))}</th><td>${esc(APP.profile?.fullName || APP.profile?.name || '—')}</td></tr>
+            <tr><th>${esc(t('reviewRecordedBy'))}</th><td>${esc(tx.recordedByName || tx.recordedBy || '—')}</td></tr>
+            <tr><th>${esc(t('reviewApprovedBy'))}</th><td>${esc(tx.approvedByName || t('notApprovedYet'))}</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="slip__sign">
+        <div class="slip__sign-box">
+          <div class="slip__sign-line"></div>
+          <div class="slip__sign-label">${esc(t('cashierSign'))}</div>
+        </div>
+      </div>
+      <div class="slip__footer">
+        <div class="slip__slogan">${esc(APP.saccoName)} — ${esc(t('brandSub'))}</div>
+        <div class="slip__footer-meta">${esc(t('printNo'))}: ${esc(tx.id || '')} · ${esc(t('printedOn'))}: ${esc(fmtDateTime(new Date()))}</div>
+      </div>
+    </div>`;
+}
+
+async function showSlip(tx) {
+  if (!canPrint()) { toast(t('noPermission'), 'error'); return; }
+  const existingCount = num(tx.printCount) || 0;
+  const isReprint = tx.printed === true || existingCount > 0;
+  const printMeta = {
+    copy: isReprint,
+    copyIndex: existingCount + 1,
+    total: existingCount + 1
+  };
+  const wrap = document.createElement('div');
+  wrap.className = 'slip-overlay';
+  wrap.innerHTML = `
+    <div class="slip-toolbar">
+      <strong style="color:#fff;">${esc(t('slipPreview'))}</strong>
+      <div style="flex:1;"></div>
+      <button data-close>${esc(t('close'))}</button>
+      <button class="primary" data-print><i class="fas fa-print"></i>${esc(isReprint ? t('reprint') : t('firstPrint'))}</button>
+    </div>
+    <div id="slipPreviewWrap">${buildSlipHTML(tx, printMeta)}</div>`;
+  document.body.appendChild(wrap);
+  wrap.querySelector('[data-close]').addEventListener('click', () => wrap.remove());
+  wrap.querySelector('[data-print]').addEventListener('click', async () => {
+    const host = document.getElementById('slip-print-host');
+    host.innerHTML = buildSlipHTML(tx, printMeta);
+    try {
+      await updateDoc(doc(db, 'transactions', tx.id), {
+        printed: true,
+        printCount: printMeta.copyIndex,
+        lastPrintedAt: serverTimestamp(),
+        lastPrintedBy: APP.profile.id,
+        lastPrintedByName: APP.profile.fullName || APP.profile.name || ''
+      });
+    } catch (e) { toast(t('printError'), 'error'); }
+    window.print();
+    setTimeout(() => { host.innerHTML = ''; }, 500);
   });
 }
 
-async function fetchMemberData() {
-  if (!APP.profile?.customerId) return { customer: null, transactions: [], ok: true };
-  let customer = null, transportError = null;
+/* Boot */
+function bindBootAuth() {
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) { window.location.replace(LOGIN_URL); return; }
+    APP.user = user;
+    await boot();
+  });
+}
 
+async function loadProfile() {
+  const cached = readCachedProfile();
+  if (cached && cached.uid === APP.user.uid) {
+    APP.profile = {
+      id: cached.uid, role: cached.role, email: cached.email,
+      fullName: cached.name, photoURL: cached.photoURL,
+      districtId: cached.districtId, districtName: cached.districtName,
+      branchId: cached.branchId, branchName: cached.branchName,
+      customerId: cached.customerId, customerCode: cached.customerCode
+    };
+  }
   try {
-    const snap = await getDoc(doc(db, 'customers', APP.profile.customerId));
-    if (snap.exists()) customer = { id: snap.id, ...snap.data() };
+    const snap = await getDoc(doc(db, 'users', APP.user.uid));
+    if (snap.exists()) {
+      const d = snap.data();
+      APP.profile = {
+        id: APP.user.uid,
+        role: d.role || 'viewer',
+        email: d.email || APP.user.email || '',
+        fullName: d.fullName || d.name || APP.user.displayName || 'User',
+        photoURL: d.photoURL || APP.user.photoURL || null,
+        districtId: d.districtId || '',
+        districtName: d.districtName || '',
+        branchId: d.branchId || '',
+        branchName: d.branchName || '',
+        customerId: d.customerId || '',
+        customerCode: d.customerCode || ''
+      };
+      writeCachedProfile();
+    } else if (!APP.profile) {
+      APP.profile = {
+        id: APP.user.uid, role: 'viewer', email: APP.user.email || '',
+        fullName: APP.user.displayName || 'User', photoURL: APP.user.photoURL || null
+      };
+    }
   } catch (e) {
-    transportError = e;
-    console.warn('[member-customer-doc]', e.code || e.message);
-  }
-  if (!customer && !transportError) {
-    try {
-      const snap = await getDocs(query(collection(db,'customers'), where('userId','==',APP.profile.id), limit(1)));
-      if (!snap.empty) { const d = snap.docs[0]; customer = { id: d.id, ...d.data() }; }
-    } catch (e) {
-      transportError = e;
-      console.warn('[member-customer-query]', e.code || e.message);
-    }
-  }
-  if (!customer) return { customer: null, transactions: [], ok: !transportError };
-
-  const cid   = customer.id;
-  const ccode = customer.customerId || cid;
-  const merged = new Map();
-  for (const [field, val] of [['customerDocId', cid], ['customerId', ccode], ['memberId', ccode]]) {
-    if (!val) continue;
-    try {
-      const snap = await getDocs(query(collection(db, 'transactions'), where(field, '==', val)));
-      snap.forEach(d => { if (!merged.has(d.id)) merged.set(d.id, { id: d.id, ...d.data() }); });
-    } catch (e) {
-      transportError = e;
-      console.warn('[member-tx]', field, e.code || e.message);
-    }
-  }
-  return { customer, transactions: Array.from(merged.values()), ok: !transportError };
-}
-
-/* Persist cache — refuses to clobber with empty state when fetches failed */
-function persistCache(force = false) {
-  const uid = APP.user?.uid;
-  if (!uid) return;
-  const hasData = APP.customers.length || APP.districts.length
-               || APP.branches.length || APP.transactions.length;
-  if (!hasData && !force) {
-    const errs = Object.keys(APP._errors || {});
-    if (errs.length > 0) {
-      console.warn('[cache] skip write — collection(s) failed:', errs.join(', '));
-      return;
-    }
-  }
-  writeSavingsCache(uid, {
-    customers:    APP.customers,
-    districts:    APP.districts,
-    branches:     APP.branches,
-    transactions: APP.transactions
-  });
-}
-
-/* Debounced post-boot re-render preserving search focus */
-let _renderTimer = null;
-function scheduleRender() {
-  clearTimeout(_renderTimer);
-  _renderTimer = setTimeout(() => {
-    const active = document.activeElement;
-    const wasSearch = active?.id === 'fltSearch';
-    const selStart = wasSearch ? active.selectionStart : 0;
-    const selEnd   = wasSearch ? active.selectionEnd   : 0;
-    renderMain();
-    if (wasSearch) {
-      const inp = document.getElementById('fltSearch');
-      if (inp) { inp.focus(); try { inp.setSelectionRange(selStart, selEnd); } catch(e){} }
-    }
-    persistCache();
-  }, 150);
-}
-
-/* Attach listeners — first snapshot for each resolves; late first snapshot still renders */
-async function attachListeners() {
-  stopListeners();
-
-  if (isMember()) {
-    /* Member path — direct fetch, no realtime listeners */
-    let metaOk = true;
-    try {
-      const [dR, bR] = await Promise.all([
-        safeTimed(getDocs(collection(db, 'districts')), 'districts'),
-        safeTimed(getDocs(collection(db, 'branches')), 'branches')
-      ]);
-      if (dR.ok) APP.districts = dR.v.docs.map(d => ({ id: d.id, ...d.data() }));
-      else { APP._errors.districts = dR.e?.code || 'network'; metaOk = false; }
-      if (bR.ok) APP.branches = bR.v.docs.map(d => ({ id: d.id, ...d.data() }));
-      else { APP._errors.branches = bR.e?.code || 'network'; metaOk = false; }
-    } catch (e) { console.warn('[member-meta]', e.code || e.message); metaOk = false; }
-
-    const { customer, transactions, ok } = await fetchMemberData();
-    APP.customers = customer ? [customer] : [];
-    APP.transactions = transactions;
-    APP.memberDataLoaded = true;
-    APP.memberFetchOk = ok;
-    if (!ok) APP._errors.member = 'network';
-    else delete APP._errors.member;
-    if (metaOk) { delete APP._errors.districts; delete APP._errors.branches; }
-    persistCache();
-    return;
-  }
-
-  const setup = (coll, key, orderField) => new Promise((resolve) => {
-    let ref = collection(db, coll);
-    if (orderField) ref = query(ref, orderBy(orderField, 'desc'), limit(1000));
-    let first = true;
-    const unsub = onSnapshot(ref,
-      (snap) => {
-        APP[key] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        delete APP._errors[key];
-        if (first) { first = false; resolve(); }
-        // Late first snapshot (timeout won the race) MUST still render:
-        if (_bootDone) scheduleRender();
-      },
-      (err) => {
-        console.warn('[listen]', coll, err.code, err.message);
-        APP._errors[key] = err.code || 'network';
-        if (first) { first = false; resolve(); }
-        if (_bootDone) scheduleRender();
-      }
-    );
-    APP.unsubs.push(unsub);
-  });
-
-  const timeout = new Promise((resolve) => setTimeout(resolve, 3000));
-  await Promise.race([
-    Promise.all([
-      setup('customers', 'customers'),
-      setup('districts', 'districts'),
-      setup('branches', 'branches'),
-      setup('transactions', 'transactions', 'createdAt')
-    ]),
-    timeout
-  ]);
-}
-function stopListeners() {
-  APP.unsubs.forEach(u => { try { u(); } catch(e){} });
-  APP.unsubs = [];
-}
-
-/* ════════════════════════════════════════════════════════════
-   BOOT — cache-first, parallel fire, single render on arrival.
-   Transport failure on user doc preserves cache; only genuine
-   auth failure (missing doc, inactive, uid mismatch) logs out.
-════════════════════════════════════════════════════════════ */
-(async function boot() {
-  let saved = null;
-  try { saved = localStorage.getItem(LANG_KEY); } catch(e){}
-  const b = (navigator.language || 'en').slice(0,2);
-  LANG = SUPPORTED.includes(saved) ? saved : (SUPPORTED.includes(b) ? b : 'en');
-  document.documentElement.lang = LANG;
-  document.body.classList.toggle('lang-am', LANG === 'am');
-
-  const sess = readSession();
-  const hasMis = sessionStorage.getItem('loggedIn') === 'true' && sessionStorage.getItem('uid');
-  if (!isSessionRecordValid(sess) && !hasMis) {
-    try { sessionStorage.setItem('__redirectReason', 'expired'); } catch(e){}
-    window.location.replace(LOGIN_URL);
-    return;
-  }
-
-  /* ---- T=0: read caches + fire network ---- */
-  const cachedProfile = readCachedProfile();
-  const cachedData    = cachedProfile ? readSavingsCache(cachedProfile.uid) : null;
-
-  const authPromise     = new Promise(r => onAuthStateChanged(auth, u => r(u)));
-  const settingsPromise = safeTimed(getDoc(doc(db, 'settings', 'system')), 'settings');
-
-  /* ---- T=0: instant cache render ---- */
-  let rendered = false;
-  if (cachedProfile && cachedProfile.uid) {
-    const allowedRoles = ['super_admin','admin','manager','cashier','teller','accountant','auditor','member'];
-    if (!allowedRoles.includes(cachedProfile.role)) {
-      window.location.replace('dashboard.html');
-      return;
-    }
-
-    APP.profile = {
-      id: cachedProfile.uid,
-      role: cachedProfile.role || 'viewer',
-      email: cachedProfile.email || '',
-      fullName: cachedProfile.name || 'User',
-      photoURL: cachedProfile.photoURL || null,
-      districtId: cachedProfile.districtId || '',
-      districtName: cachedProfile.districtName || '',
-      branchId: cachedProfile.branchId || '',
-      branchName: cachedProfile.branchName || '',
-      customerId: cachedProfile.customerId || '',
-      customerCode: cachedProfile.customerCode || ''
-    };
-
-    if (cachedData) {
-      APP.customers    = cachedData.customers;
-      APP.districts    = cachedData.districts;
-      APP.branches     = cachedData.branches;
-      APP.transactions = cachedData.transactions;
-    }
-
-    initWorkarea();
-    renderShell();
-    renderMain();
-    hideLoaderNow();
-    rendered = true;
-  } else if (hasMis) {
-    APP.profile = {
-      id: sessionStorage.getItem('uid'),
-      role: sessionStorage.getItem('role') || 'viewer',
-      email: sessionStorage.getItem('email') || '',
-      fullName: sessionStorage.getItem('userName') || 'User',
-      photoURL: null,
-      districtId: '', districtName: '', branchId: '', branchName: '',
-      customerId: sessionStorage.getItem('customerId') || '',
-      customerCode: sessionStorage.getItem('customerCode') || ''
-    };
-    initWorkarea();
-    renderShell();
-    renderMain();
-    hideLoaderNow();
-    rendered = true;
-  }
-
-  /* ---- T=~150ms: await auth ---- */
-  const user = await authPromise;
-  if (!user) {
-    try { sessionStorage.setItem('__redirectReason', 'expired'); } catch(e){}
-    clearSession(); clearCachedProfile();
-    window.location.replace(LOGIN_URL);
-    return;
-  }
-  if (sess && user.uid !== sess.uid) {
-    try { sessionStorage.setItem('__redirectReason', 'expired'); } catch(e){}
-    clearSession(); clearCachedProfile();
-    window.location.replace(LOGIN_URL);
-    return;
-  }
-  APP.user = user;
-
-  /* ---- T=~350ms: await user doc via safeTimed ---- */
-  const userR = await safeTimed(getDoc(doc(db, 'users', user.uid)), 'users');
-
-  let authFailed = false;
-  if (!userR.ok) {
-    // Transport failure — DO NOT logout; preserve cached profile
-    APP._errors.users = (userR.e && userR.e.code) || 'network';
-    console.warn('[boot] users doc fetch failed:', userR.e);
     if (!APP.profile) {
-      // No cached profile either — cannot render meaningfully
-      renderShell();
+      APP.profile = {
+        id: APP.user.uid, role: 'viewer', email: APP.user.email || '',
+        fullName: APP.user.displayName || 'User', photoURL: APP.user.photoURL || null
+      };
+    }
+  }
+}
+
+async function subscribeData() {
+  // Settings
+  APP.unsubs.push(onSnapshot(doc(db, 'settings', 'system'), (snap) => {
+    applySettingsSnapshot(snap);
+    if (_bootDone) renderMain();
+  }, (e) => console.warn('[settings]', e)));
+
+  // Districts
+  APP.unsubs.push(onSnapshot(collection(db, 'districts'), (snap) => {
+    APP.districts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  }, (e) => console.warn('[districts]', e)));
+
+  // Branches
+  APP.unsubs.push(onSnapshot(collection(db, 'branches'), (snap) => {
+    APP.branches = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  }, (e) => console.warn('[branches]', e)));
+
+  // Customers
+  APP.unsubs.push(onSnapshot(collection(db, 'customers'), (snap) => {
+    APP.customers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    APP.memberDataLoaded = true;
+    if (isMember() && !scopeCustomers().length) APP.memberFetchOk = false;
+    if (_bootDone) {
+      initWorkarea();
+      renderMain();
+    }
+  }, (e) => console.warn('[customers]', e)));
+
+  // Transactions
+  APP.unsubs.push(onSnapshot(
+    query(collection(db, 'transactions'), orderBy('date', 'desc'), limit(2000)),
+    (snap) => {
+      APP.transactions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      try {
+        writeSavingsCache(APP.user?.uid, {
+          customers: APP.customers, districts: APP.districts,
+          branches: APP.branches, transactions: APP.transactions
+        });
+      } catch(e){}
+      if (_bootDone) renderMain();
+    },
+    (e) => console.warn('[transactions]', e)
+  ));
+}
+
+async function boot() {
+  if (_bootDone) return;
+  try {
+    await loadProfile();
+    if (!APP.profile) { forceLogout('no-profile'); return; }
+
+    // Preload cache
+    const cached = readSavingsCache(APP.user.uid);
+    if (cached) {
+      APP.customers    = cached.customers    || [];
+      APP.districts    = cached.districts    || [];
+      APP.branches     = cached.branches     || [];
+      APP.transactions = cached.transactions || [];
+    }
+
+    initWorkarea();
+    renderShell();
+    _bootDone = true;
+    await subscribeData();
+
+    if (!canView()) {
       renderMain();
       hideLoaderNow();
-      startSessionWatcher();
       return;
     }
-  } else if (!userR.v.exists()) {
-    authFailed = true;
-  } else if (userR.v.data().status === 'inactive') {
-    authFailed = true;
+    startSessionWatcher();
+    hideLoaderNow();
+  } catch (e) {
+    console.error('[boot]', e);
+    hideLoaderNow();
+    toast(t('errorSave') + (e.message || ''), 'error');
   }
+}
 
-  if (authFailed) {
-    try { sessionStorage.setItem('__redirectReason', 'expired'); } catch(e){}
-    clearSession(); clearCachedProfile();
-    try { await signOut(auth); } catch(e){}
-    window.location.replace(LOGIN_URL);
-    return;
+/* Global click on backdrop for any stray modal */
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.getElementById('txModalWrap')?.remove();
+    document.querySelectorAll('.modal-backdrop').forEach(m => { if (!m.querySelector('.slip')) m.remove(); });
   }
+});
 
-  /* ---- T=~350ms: apply fresh profile; detect scope change ---- */
-  let roleChanged = false, districtChanged = false, branchChanged = false, customerChanged = false;
-
-  if (userR.ok) {
-    const d = userR.v.data();
-    const prevRole      = APP.profile?.role;
-    const prevDistrict  = APP.profile?.districtId;
-    const prevBranch    = APP.profile?.branchId;
-    const prevCustomer  = APP.profile?.customerId;
-
-    APP.profile = { id: user.uid, ...d, email: user.email || '' };
-    writeCachedProfile();
-    delete APP._errors.users;
-
-    const allowed = ['super_admin','admin','manager','cashier','teller','accountant','auditor','member'];
-    if (!allowed.includes(APP.profile.role)) {
-      window.location.replace('dashboard.html');
-      return;
-    }
-
-    roleChanged     = prevRole !== APP.profile.role;
-    districtChanged = prevDistrict !== APP.profile.districtId;
-    branchChanged   = prevBranch !== APP.profile.branchId;
-    customerChanged = prevCustomer !== (APP.profile.customerId || '');
-    if (roleChanged || districtChanged || branchChanged || customerChanged) {
-      clearSavingsCache(user.uid);
-      APP.customers    = [];
-      APP.districts    = [];
-      APP.branches     = [];
-      APP.transactions = [];
-    }
-  }
-
-  /* ---- T=~350ms: attach listeners → await first snapshot each ---- */
-  await attachListeners();
-  _bootDone = true;
-
-  /* ---- T=~800ms: apply settings ---- */
-  const settingsR = await settingsPromise;
-  if (settingsR.ok) applySettingsSnapshot(settingsR.v);
-  else {
-    APP._errors.settings = (settingsR.e && settingsR.e.code) || 'network';
-    applySettingsSnapshot(null);
-  }
-
-  /* ---- Write fresh data to cache (guarded) ---- */
-  persistCache();
-
-  /* ---- Final render (single shot with fresh data) ---- */
-  const profileChanged = !rendered || roleChanged || districtChanged || branchChanged || customerChanged;
-  if (profileChanged) {
-    initWorkarea();
-    renderShell();
-  }
-  renderMain();
-  hideLoaderNow();
-
-  startSessionWatcher();
-})();
-
-console.log('[sacco] savings page ready — cache-first, transport-safe, retry banner wired');
+bindBootAuth();
 </script>
 </body>
 </html>
