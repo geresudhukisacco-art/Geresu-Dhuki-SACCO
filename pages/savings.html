@@ -551,12 +551,9 @@ let _bootDone = false;
 
 function readSession() { try { const raw = sessionStorage.getItem(SESSION_KEY); if (!raw) return null; const s = JSON.parse(raw); return (s && s.uid) ? s : null; } catch(e){ return null; } }
 function clearSession() { try { sessionStorage.removeItem(SESSION_KEY); } catch(e){} }
-function isSessionRecordValid(s) { return !!(s && s.uid); }
 function getSessionMs() {
   const s = readSession();
-  const mins = (SESSION_MINUTES != null && SESSION_MINUTES > 0)
-    ? SESSION_MINUTES
-    : ((s && s.minutes) || DEFAULT_SESSION_MINUTES);
+  const mins = (SESSION_MINUTES != null && SESSION_MINUTES > 0) ? SESSION_MINUTES : ((s && s.minutes) || DEFAULT_SESSION_MINUTES);
   return Math.max(1, mins) * 60000;
 }
 function readCachedProfile() { try { const raw = sessionStorage.getItem(PROFILE_CACHE_KEY); if (!raw) return null; const p = JSON.parse(raw); return (p && p.uid) ? p : null; } catch(e){ return null; } }
@@ -581,7 +578,6 @@ function writeCachedProfile() {
 }
 function clearCachedProfile() { try { sessionStorage.removeItem(PROFILE_CACHE_KEY); } catch(e){} }
 
-/* Savings page cache */
 function readSavingsCache(uid) {
   if (!uid) return null;
   try {
@@ -606,25 +602,15 @@ function writeSavingsCache(uid, data) {
   });
   try {
     localStorage.setItem(SAVINGS_CACHE_KEY + '.' + uid, JSON.stringify({
-      v: SAVINGS_CACHE_VERSION,
-      ts: Date.now(),
-      customers:    slim(data.customers),
-      districts:    data.districts    || [],
-      branches:     data.branches     || [],
-      transactions: data.transactions || []
+      v: SAVINGS_CACHE_VERSION, ts: Date.now(),
+      customers: slim(data.customers), districts: data.districts || [],
+      branches: data.branches || [], transactions: data.transactions || []
     }));
   } catch (e) {
-    if (e && e.name === 'QuotaExceededError') {
-      console.warn('[cache] quota exceeded — keeping previous cache');
-    } else {
-      console.warn('[cache] write failed', e && e.message);
-    }
+    if (e && e.name === 'QuotaExceededError') console.warn('[cache] quota exceeded — keeping previous cache');
   }
 }
-function clearSavingsCache(uid) {
-  if (!uid) return;
-  try { localStorage.removeItem(SAVINGS_CACHE_KEY + '.' + uid); } catch(e){}
-}
+function clearSavingsCache(uid) { if (uid) try { localStorage.removeItem(SAVINGS_CACHE_KEY + '.' + uid); } catch(e){} }
 
 function hideLoaderNow() { const el = document.getElementById('loader'); if (el) el.classList.add('hide'); }
 function forceLogout(reason) {
@@ -659,21 +645,6 @@ function startSessionWatcher() {
   evaluateActivity();
 }
 
-const SAFE_FETCH_MS = 15000;
-async function safeTimed(promise, label) {
-  let timer;
-  const timeout = new Promise((_, rej) => {
-    timer = setTimeout(() => {
-      const e = new Error(`${label || 'request'} timed out`);
-      e.code = 'deadline-exceeded';
-      rej(e);
-    }, SAFE_FETCH_MS);
-  });
-  try { return { ok: true, v: await Promise.race([promise, timeout]) }; }
-  catch (e) { return { ok: false, e }; }
-  finally { clearTimeout(timer); }
-}
-
 function applySettingsSnapshot(snap) {
   if (snap && snap.exists && snap.exists()) {
     const d = snap.data();
@@ -700,13 +671,13 @@ function applySettingsSnapshot(snap) {
   } else {
     SESSION_MINUTES = DEFAULT_SESSION_MINUTES;
   }
-  try {
-    const s = readSession();
-    if (s) { s.minutes = SESSION_MINUTES; sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); }
-  } catch(e){}
+  try { const s = readSession(); if (s) { s.minutes = SESSION_MINUTES; sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); } } catch(e){}
 }
 
-/* TRANSLATIONS */
+/* ═══════════════════════════════════════════════════════════════════════
+   FULL TRANSLATIONS — EN / AM / OM
+   Every key below is fully translated in all three languages.
+   ═══════════════════════════════════════════════════════════════════════ */
 const I18N = {
   en: {
     brandSub:'SACCO Management', logout:'Sign out', loading:'Loading…',
@@ -741,8 +712,7 @@ const I18N = {
     noTx:'No savings transactions yet', noTxText:'Click "Add Transaction" to record the first one.',
     noMatch:'No matching transactions', noMatchText:'Try adjusting your search or filters.',
     newTx:'New Savings Transaction', editTx:'Edit Transaction',
-    newTxSub:'Record a deposit or withdrawal for a customer.',
-    editTxSub:"Update this transaction's details.",
+    newTxSub:'Record a deposit or withdrawal for a customer.', editTxSub:"Update this transaction's details.",
     stepCustomer:'Customer', stepDetails:'Details', stepReview:'Review',
     stepCustomerTitle:'Select a customer', stepDetailsTitle:'Transaction details', stepReviewTitle:'Review and save',
     chooseCustomer:'Please choose a customer.',
@@ -762,8 +732,7 @@ const I18N = {
     newBalancePreview:'New balance after transaction',
     cancel:'Cancel', save:'Save', create:'Submit for Approval', update:'Save Changes',
     next:'Next →', back:'← Back',
-    deleteTitle:'Delete Transaction',
-    deleteText:'This will permanently remove this transaction from Firestore.',
+    deleteTitle:'Delete Transaction', deleteText:'This will permanently remove this transaction from Firestore.',
     confirm:'Confirm', rowDelete:'Delete', rowEdit:'Edit', rowView:'View', rowPrint:'Print Slip', reset:'Reset',
     approve:'Approve', reject:'Reject',
     approvedOk:'Transaction approved!', rejectedOk:'Transaction rejected.',
@@ -828,44 +797,266 @@ const I18N = {
     savingsPenaltyGenerated:'Savings penalty of {amt} was generated for {n} unpaid month(s). Pay it via Penalties page.',
     savingsPenaltyAmount:'Savings penalty', loanPenaltyAmount:'Loan penalty',
     loanPenaltyAlsoExists:'This customer also has a loan penalty of',
-    managedOnLoansPage:'Manage it on the Loans page',
-    doesNotBlockSavings:'Does not block savings',
+    managedOnLoansPage:'Manage it on the Loans page', doesNotBlockSavings:'Does not block savings',
     memberNotLinked:'Account not linked',
     memberNotLinkedText:'Your member account is not linked to a customer record. Please contact your SACCO admin to link your account.',
     loadingData:'Loading data…', today:'Today'
   },
   am: {}, om: {}
 };
+
+/* ─── AMHARIC (አማርኛ) — FULL TRANSLATION ─── */
 I18N.am = { ...I18N.en,
   brandSub:'የሳኮ አስተዳደር', logout:'ውጣ', loading:'በመጫን ላይ…',
+  navOverview:'አጠቃላይ እይታ', navNetwork:'ኔትወርክ', navOperations:'ክንውኖች', navFinance:'ፋይናንስ', navAdmin:'አስተዳደር',
+  dashboard:'ዳሽቦርድ', districts:'ወረዳዎች', branches:'ቅርንጫፎች', customers:'ደንበኞች',
+  savings:'ቁጠባ', deposits:'ተቀማጮች', loans:'ብድሮች', repayments:'ክፍያዎች', withdrawals:'ወጪዎች',
+  dividends:'ትርፍ ክፍፍሎች', shares:'አክሲዮኖች', reports:'ሪፖርቶች', penalties:'ቅጣቶች',
+  audit:'የኦዲት መዝገብ', users:'ተጠቃሚዎች', settings:'ቅንብሮች',
+  role_super_admin:'ሱፐር አድሚን', role_admin:'የወረዳ አስተዳዳሪ', role_manager:'ሥራ አስኪያጅ',
+  role_cashier:'ገንዘብ ተቀባይ', role_member:'አባል', role_auditor:'ኦዲተር',
   pageTitle:'ቁጠባ', pageSub:'የደንበኛ ቁጠባ ተቀማጮችን እና ወጪዎችን ይመዝግቡ',
   breadcrumbHome:'ዳሽቦርድ', breadcrumbSavings:'ቁጠባ',
+  workingArea:'የሥራ ቦታ', workingAreaSub:'በወረዳ እና በቅርንጫፍ ውሂብን ያጣሩ',
+  allDistricts:'ሁሉም ወረዳዎች', allBranches:'ሁሉም ቅርንጫፎች',
+  fullSystem:'ሙሉ ስርዓት — ሁሉም ወረዳዎች', districtAdmin:'የወረዳ አስተዳዳሪ',
+  auditorRole:'ኦዲተር — ንባብ ብቻ', selfAccount:'የእኔ መለያ',
   addTransaction:'ግብይት ያክሉ',
   summaryTitle:'ማጠቃለያ',
   statTotalDeposits:'ጠቅላላ ተቀማጮች', statTotalWithdrawals:'ጠቅላላ ወጪዎች',
   statNetSavings:'የተጣራ ቁጠባ', statTxCount:'ግብይቶች',
   statPenaltiesFromSavings:'ከቁጠባ የተከፈሉ ቅጣቶች',
+  searchPlaceholder:'በደንበኛ፣ መታወቂያ፣ ማጣቀሻ፣ TT ወይም ስልክ ይፈልጉ…',
+  filterAllDistricts:'ሁሉም ወረዳዎች', filterAllBranches:'ሁሉም ቅርንጫፎች',
+  filterAllTypes:'ሁሉም ዓይነቶች', filterAllStatus:'ሁሉም ሁኔታዎች', filterAllPrint:'ሁሉም ህትመቶች',
+  filterNotPrinted:'ያልታተመ', filterPrinted:'የታተመ', filterCopy:'ቅጂዎች የታተሙ',
   typeDeposit:'ተቀማጭ', typeWithdrawal:'ወጪ',
+  statusApproved:'ጸድቋል', statusPending:'በመጠባበቅ ላይ', statusRejected:'ተቀባይነት አላገኘም',
+  statusCompleted:'ተጠናቅቋል', statusPrinted:'ታትሟል', statusPaid:'ተከፍሏል', statusDone:'ተከናውኗል',
   tableTitle:'የቁጠባ ግብይቶች', tableSub:'ሁሉም ተቀማጮች እና ወጪዎች',
+  colDate:'ቀን', colCustomer:'ደንበኛ', colType:'ዓይነት', colAmount:'መጠን',
+  colBalance:'ቀሪ ሂሳብ', colMethod:'ዘዴ', colRef:'ማጣቀሻ',
+  colStatus:'ሁኔታ', colPrint:'ህትመት', colActions:'ተግባራት',
   noTx:'እስካሁን የቁጠባ ግብይቶች የሉም', noTxText:'"ግብይት ያክሉ" ን ተጭነው የመጀመሪያውን ይመዝግቡ።',
+  noMatch:'ተመሳሳይ ግብይቶች አልተገኙም', noMatchText:'ፍለጋዎን ወይም ማጣሪያዎችዎን ያስተካክሉ።',
+  newTx:'አዲስ የቁጠባ ግብይት', editTx:'ግብይት ያስተካክሉ',
+  newTxSub:'ለደንበኛ ተቀማጭ ወይም ወጪ ይመዝግቡ።', editTxSub:'የዚህን ግብይት ዝርዝሮች ያዘምኑ።',
+  stepCustomer:'ደንበኛ', stepDetails:'ዝርዝሮች', stepReview:'ግምገማ',
+  stepCustomerTitle:'ደንበኛ ይምረጡ', stepDetailsTitle:'የግብይት ዝርዝሮች', stepReviewTitle:'ይገምግሙ እና ያስቀምጡ',
+  chooseCustomer:'እባክዎ ደንበኛ ይምረጡ።',
+  customerSearch:'ደንበኞችን ይፈልጉ…', customerBalance:'የአሁኑ ቀሪ ሂሳብ',
+  typeLabel:'የግብይት ዓይነት',
+  typeDepositDesc:'በደንበኛ የተከፈለ ገንዘብ',
+  typeWithdrawalDesc:'ለደንበኛ የተከፈለ ገንዘብ',
+  amountLabel:'መጠን', amountHint:'መጠን ከዜሮ በላይ መሆን አለበት።',
+  dateLabel:'የግብይት ቀን', methodLabel:'የክፍያ ዘዴ',
+  refLabel:'ማጣቀሻ / ደረሰኝ ቁጥር', refHint:'አማራጭ። የባንክ ስሊፕ፣ ደረሰኝ ወይም ቫውቸር ቁጥር።',
+  notesLabel:'ማስታወሻዎች', notesPlaceholder:'አማራጭ ማስታወሻዎች…', statusLabel:'ሁኔታ',
+  methodCash:'ጥሬ ገንዘብ', methodBank:'የባንክ ዝውውር', methodMobile:'የሞባይል ገንዘብ', methodCheque:'ቼክ', methodOther:'ሌላ',
+  reviewCustomer:'ደንበኛ', reviewType:'ዓይነት', reviewAmount:'መጠን',
+  reviewDate:'ቀን', reviewMethod:'ዘዴ', reviewRef:'ማጣቀሻ',
+  reviewStatus:'ሁኔታ', reviewNotes:'ማስታወሻዎች',
+  reviewRecordedBy:'የመዘገበው', reviewApprovedBy:'ያጸደቀው', notApprovedYet:'— እስካሁን አልተጸደቀም —',
+  newBalancePreview:'ከግብይት በኋላ አዲስ ቀሪ ሂሳብ',
+  cancel:'ይቅር', save:'አስቀምጥ', create:'ለማጽደቅ አስገባ', update:'ለውጦችን አስቀምጥ',
+  next:'ቀጣይ →', back:'← ተመለስ',
+  deleteTitle:'ግብይት ሰርዝ', deleteText:'ይህ ግብይት ከFirestore እስከመጨረሻው ይወገዳል።',
+  confirm:'አረጋግጥ', rowDelete:'ሰርዝ', rowEdit:'አስተካክል', rowView:'ተመልከት', rowPrint:'ስሊፕ አትም', reset:'ዳግም አስጀምር',
+  approve:'አጽድቅ', reject:'ተወው',
+  approvedOk:'ግብይቱ ጸድቋል!', rejectedOk:'ግብይቱ ተቀባይነት አላገኘም።',
+  pendingApprovalNotice:'ይህ ግብይት በመጠባበቅ ላይ ሆኖ ይቀመጣል። በደንበኛው ቀሪ ሂሳብ እና ጠቅላላ ድምር ላይ ተጽዕኖ ከማድረጉ በፊት አስተዳዳሪ ወይም ሥራ አስኪያጅ ማጽደቅ አለበት።',
+  showing:'በማሳየት ላይ', of:'ከ', transactionsWord:'ግብይቶች',
+  savedOk:'ግብይቱ በተሳካ ሁኔታ ተዘምኗል!', createdOk:'ግብይቱ ለማጽደቅ ገብቷል!',
+  deletedOk:'ግብይቱ ተሰርዟል።',
+  errorSave:'ማስቀመጥ አልተቻለም: ', errorDelete:'መሰረዝ አልተቻለም: ',
+  requiredFields:'እባክዎ ሁሉንም አስፈላጊ መስኮች ይሙሉ።', invalidAmount:'መጠን ከዜሮ በላይ መሆን አለበት።',
+  insufficientBalance:'ለዚህ ወጪ በቂ ቀሪ ሂሳብ አልተገኘም።',
+  logoutTitle:'የመውጣት ማረጋገጫ', logoutText:'መውጣትዎን እርግጠኛ ነዎት?',
+  accessDenied:'ይህን ገጽ ለማየት ፈቃድ የለዎትም።',
+  accessDeniedText:'የቁጠባ አስተዳደር የሚችሉት የሰራተኛ መለያዎች ብቻ ናቸው።',
+  backToDashboard:'ወደ ዳሽቦርድ ተመለስ', noPermission:'ፈቃድ ተከልክሏል።',
+  viewTitle:'የግብይት ዝርዝሮች', close:'ዝጋ',
+  customerInfo:'የደንበኛ መረጃ', txInfo:'የግብይት መረጃ',
+  unknown:'ያልታወቀ', scopeAll:'ሁሉም ግብይቶች',
+  ttNumber:'TT / የማጣቀሻ ቁጥር', ttHint:'ለዚህ የባንክ ዝውውር ልዩ ቁጥር።',
+  transferDate:'የዝውውር ቀን', bankName:'ባንክ', chooseBank:'— ባንክ ይምረጡ —',
+  mobileProvider:'የሞባይል ገንዘብ አቅራቢ', chooseProvider:'— አቅራቢ ይምረጡ —',
+  receiptPhoto:'የደረሰኝ ፎቶ', receiptTitle:'ደረሰኝ አያይዝ',
+  receiptHint:'ፎቶ ለመስቀል ይጫኑ (JPG/PNG፣ ከፍተኛ 3 MB)', receiptAdded:'ደረሰኝ ተያይዟል',
+  receiptReplace:'ተካ', receiptRemove:'አስወግድ', upload:'ስቀል',
+  duplicateTT:'ይህ TT/የማጣቀሻ ቁጥር ለሌላ ግብይት አስቀድሞ ጥቅም ላይ ውሏል።',
+  ttRequired:'TT ቁጥር ያስፈልጋል።', bankRequired:'እባክዎ ባንክ ይምረጡ።',
+  providerRequired:'እባክዎ የሞባይል አቅራቢ ይምረጡ።', transferDateRequired:'የዝውውር ቀን ያስፈልጋል።',
+  bankTransferSection:'የባንክ ዝውውር ዝርዝሮች', mobileTransferSection:'የሞባይል ገንዘብ ዝርዝሮች',
+  bank:'ባንክ', provider:'አቅራቢ', ttNumberLabel:'TT ቁጥር', transferDateLabel:'የዝውውር ቀን', receipt:'ደረሰኝ',
+  printSlip:'ስሊፕ አትም', slipPreview:'የስሊፕ ቅድመ እይታ · A5', slipTitle:'የስሊፕ ቅድመ እይታ',
+  printStatus:'የህትመት ሁኔታ', notPrinted:'ያልታተመ',
+  printedOriginal:'መጀመሪያ', printedCopy:'ቅጂ',
+  printNo:'የህትመት ቁጥር', printCount:'ቅጂዎች',
+  original:'መጀመሪያ', copy:'ቅጂ',
+  firstPrint:'የመጀመሪያ ህትመት — መጀመሪያ', reprint:'እንደገና ህትመት — ቅጂ',
+  printedBy:'የታተመው በ', printedOn:'የታተመበት ጊዜ',
+  printError:'የህትመት ሁኔታን ማዘመን አልተቻለም',
+  docTitle:'የተቀማጭ ስሊፕ', docTitleWithdrawal:'የወጪ ስሊፕ',
+  amountInWords:'በቃላት', cashierSign:'ገንዘብ ተቀባይ',
+  recordedBy:'የመዘገበው', approvedBy:'ያጸደቀው',
+  savingsBlocked:'ቁጠባ ተዘግቷል — ያልተከፈለ ቅጣት',
+  savingsBlockedText:'ይህ ደንበኛ ያልተከፈለ ቅጣት አለው',
+  payFirst:'አዲስ ቁጠባ ከመመዝገብዎ በፊት በመጀመሪያ ይክፈሉት።',
+  blocked:'ተዘግቷል', payPenalty:'ቅጣት ክፈል',
+  minDepositReq:'ዝቅተኛ ተቀማጭ ያስፈልጋል:', minDepositHint:'መጠን ቢያንስ በዚህ እሴት መሆን አለበት',
+  amountTooSmall:'መጠን ቢያንስ መሆን አለበት',
+  unpaidWarning:'ያልተከፈለ ያለፈው ወርሃዊ ቁጠባ ተገኝቷል።',
+  upToDate:'ሁሉም ያለፉ ቁጠባዎች ወቅታዊ ናቸው።',
+  fromSavings:'ከቁጠባ', external:'ውጫዊ',
+  shareHistory:'የአክሲዮን ታሪክ (የመጨረሻ 5)', penaltyHistory:'የቅጣት ታሪክ (የመጨረሻ 5)',
+  viewAll:'ሁሉንም ተመልከት →', noShareTx:'እስካሁን የአክሲዮን ግብይቶች የሉም', noPenaltyTx:'እስካሁን ቅጣቶች የሉም',
+  buyIn:'ግዢ/ገቢ', sellOut:'ሽያጭ/ወጪ',
+  netBalance:'የተጣራ ቀሪ ሂሳብ', totalSavingsGross:'ጠቅላላ ቁጠባ (ጠቅላላ)',
+  pendingSavings:'በመጠባበቅ ላይ ያለ ቁጠባ', unpaidPrevious:'ያልተከፈለ ቀዳሚ', nextDue:'ቀጣይ ቁጠባ የሚደርስበት',
+  totalShares:'ጠቅላላ አክሲዮኖች', netShareValue:'የተጣራ የአክሲዮን ዋጋ',
+  penaltiesFromSavings:'ከቁጠባ የተከፈሉ ቅጣቶች',
+  checkPenalties:'ቅጣቶችን ፈትሽ', checking:'በመፈተሽ ላይ…',
+  arrears:'የተረፈ ዕዳ', monthsBehind:'ወራት ወደኋላ',
+  minMonthly:'ዝቅተኛ ወርሃዊ ቁጠባ',
+  mustPayArrears:'ዝቅተኛ ተቀማጭ የጎደሉ {n} ወራትን መሸፈን አለበት — ዕዳ {amt}',
+  depositClearsArrears:'ይህ ተቀማጭ {n} የጎደሉ ወራትን ያጸዳል',
+  savingsGracePeriod:'የቁጠባ የስርየት ጊዜ',
+  savingsPenaltyGenerated:'ለ{n} ያልተከፈሉ ወራት የ{amt} የቁጠባ ቅጣት ተፈጥሯል። በቅጣቶች ገጽ ይክፈሉት።',
+  savingsPenaltyAmount:'የቁጠባ ቅጣት', loanPenaltyAmount:'የብድር ቅጣት',
+  loanPenaltyAlsoExists:'ይህ ደንበኛ በተጨማሪም የብድር ቅጣት አለው',
+  managedOnLoansPage:'በብድሮች ገጽ ያስተዳድሩት', doesNotBlockSavings:'ቁጠባን አያግድም',
   memberNotLinked:'መለያ አልተገናኘም',
-  memberNotLinkedText:'የአባል መለያዎ ከደንበኛ መዝገብ ጋር አልተገናኘም። እባክዎ የሳኮ አስተዳዳሪዎን ያግኙ።'
+  memberNotLinkedText:'የአባል መለያዎ ከደንበኛ መዝገብ ጋር አልተገናኘም። እባክዎ የሳኮ አስተዳዳሪዎን ያግኙ።',
+  loadingData:'ውሂብ በመጫን ላይ…', today:'ዛሬ'
 };
+
+/* ─── OROMO (Afaan Oromoo) — FULL TRANSLATION ─── */
 I18N.om = { ...I18N.en,
   brandSub:'Bulchiinsa SACCO', logout:"Ba'i", loading:"Fe'aa jira…",
+  navOverview:'Ilaalcha Waliigalaa', navNetwork:'Networkii', navOperations:'Sochiiwwan', navFinance:'Faayinaansii', navAdmin:'Bulchiinsa',
+  dashboard:'Daashboordii', districts:'Aanaalee', branches:'Dameewwan', customers:'Maamiltoota',
+  savings:'Qusannaa', deposits:'Kaasaa', loans:'Liqiiwwan', repayments:'Kaffaltiiwwan', withdrawals:'Baasiiwwan',
+  dividends:'Qooda Bu'aa', shares:'Hisaawwan', reports:'Gabaasaawwan', penalties:'Adaboota',
+  audit:'Galmee Qorannoo', users:'Fayyadamtoota', settings:"Qindaa'ina",
+  role_super_admin:'Super Admin', role_admin:'Bulchaa Aanaa', role_manager:'Bulchaa',
+  role_cashier:'Kaffaltii Fudhattuu', role_member:'Miseensa', role_auditor:'Qorataa',
   pageTitle:'Qusannaa', pageSub:'Kaasaa fi baasii maamilaa galmeessi',
   breadcrumbHome:'Daashboordii', breadcrumbSavings:'Qusannaa',
+  workingArea:'Bakka Hojii', workingAreaSub:'Ragaa aanaa fi dameen calali',
+  allDistricts:'Aanaalee hunda', allBranches:'Dameewwan hunda',
+  fullSystem:'Sirna guutuu — aanaalee hunda', districtAdmin:'Bulchaa Aanaa',
+  auditorRole:'Qorataa — dubbisuu qofa', selfAccount:'Herrega koo',
   addTransaction:'Sochii Dabali',
   summaryTitle:'Cuunfaa',
   statTotalDeposits:'Kaasaa Waliigalaa', statTotalWithdrawals:'Baasii Waliigalaa',
-  statNetSavings:'Qusannaa Qulqulluu', statTxCount:'Sochii',
+  statNetSavings:'Qusannaa Qulqulluu', statTxCount:'Sochiiwwan',
   statPenaltiesFromSavings:'Adaba Qusannaa irraa',
+  searchPlaceholder:'Maamila, Eenyummeessaa, Wabii, TT ykn bilbila barbaadi…',
+  filterAllDistricts:'Aanaalee hunda', filterAllBranches:'Dameewwan hunda',
+  filterAllTypes:'Gosoota hunda', filterAllStatus:'Haalota hunda', filterAllPrint:'Maxxansaa hunda',
+  filterNotPrinted:'Maxxanfame hin taane', filterPrinted:'Maxxanfame', filterCopy:'Garagdii maxxanfaman',
   typeDeposit:'Kaasaa', typeWithdrawal:'Baasii',
+  statusApproved:"Mirkanaa'e", statusPending:'Eegaa jira', statusRejected:'Kufe',
+  statusCompleted:'Xumurame', statusPrinted:'Maxxanfame', statusPaid:'Kaffalame', statusDone:'Raawwatame',
   tableTitle:'Sochii Qusannaa', tableSub:'Kaasaa fi baasii hunda',
+  colDate:'Guyyaa', colCustomer:'Maamila', colType:'Gosa', colAmount:'Hamma',
+  colBalance:'Hafteewwan', colMethod:'Mala', colRef:'Wabii',
+  colStatus:'Haala', colPrint:'Maxxansaa', colActions:'Gochaawwan',
   noTx:'Amma ammaatti sochiin qusannaa hin jiru', noTxText:'"Sochii Dabali" tuqiitii kan jalqabaa galmeessi.',
+  noMatch:'Sochiin walsimu hin argamne', noMatchText:'Barbaachisaa fi calaltuu keessan sirreessi.',
+  newTx:'Sochii Qusannaa Haaraa', editTx:'Sochii Gulaali',
+  newTxSub:'Maamilaaf kaasaa ykn baasii galmeessi.', editTxSub:"Bal'ina sochii kanaa haaromsi.",
+  stepCustomer:'Maamila', stepDetails:"Bal'ina", stepReview:'Gamaggama',
+  stepCustomerTitle:'Maamila filadhu', stepDetailsTitle:"Bal'ina sochii", stepReviewTitle:"Gamaggamiitii olkaa'i",
+  chooseCustomer:'Maaloo maamila filadhu.',
+  customerSearch:'Maamiltoota barbaadi…', customerBalance:'Hafteewwan ammaa',
+  typeLabel:'Gosa Sochii',
+  typeDepositDesc:'Maamilaan kaffalame maallaqa',
+  typeWithdrawalDesc:'Maamilaaf kaffalame maallaqa',
+  amountLabel:'Hamma', amountHint:"Hamni zeeroo caalaa guddaa ta'uu qaba.",
+  dateLabel:'Guyyaa Sochii', methodLabel:'Mala Kaffaltii',
+  refLabel:'Wabii / Lakkoofsa Nagahee', refHint:'Filannoo. Lakkoofsa siliipii baankii, nagahee ykn vaawucharii.',
+  notesLabel:'Yaadannoo', notesPlaceholder:'Yaadannoo filannoo…', statusLabel:'Haala',
+  methodCash:'Maallaqa Harkaa', methodBank:'Hojii Baankii', methodMobile:'Maallaqa Mobaaayilaa', methodCheque:'Cheekii', methodOther:'Kan Biraa',
+  reviewCustomer:'Maamila', reviewType:'Gosa', reviewAmount:'Hamma',
+  reviewDate:'Guyyaa', reviewMethod:'Mala', reviewRef:'Wabii',
+  reviewStatus:'Haala', reviewNotes:'Yaadannoo',
+  reviewRecordedBy:'Kan Galmeesse', reviewApprovedBy:'Kan Mirkaneesse', notApprovedYet:'— amma ammaatti hin mirkanoofne —',
+  newBalancePreview:'Hafteewwan haaraa erga sochii booda',
+  cancel:'Haqi', save:"Olkaa'i", create:'Mirkaneessaaf Galchi', update:"Jijjiirama Olkaa'i",
+  next:'Itti aanu →', back:"← Deebi'i",
+  deleteTitle:'Sochii Haqi', deleteText:'Kun sochii kana Firestore irraa guutummaatti ni haqa.',
+  confirm:'Mirkaneessi', rowDelete:'Haqi', rowEdit:'Gulaali', rowView:'Ilaali', rowPrint:'Siliipii Maxxansi', reset:"Irra Deebi'i",
+  approve:'Mirkaneessi', reject:'Kufi',
+  approvedOk:"Sochiin mirkanaa'e!", rejectedOk:'Sochiin kufe.',
+  pendingApprovalNotice:"Sochiin kun akka EEGAA jiruutti ni olkaa'ama. Olaantummaa fi walumaagalatti maamila irratti dhiibbaa uumuu isaa dura Bulchaan ykn Bulchaan Mirkaneessuu qaba.",
+  showing:'Agarsiisaa jira', of:'keessaa', transactionsWord:'sochiiwwan',
+  savedOk:"Sochiin milkaa'inaan haaromfame!", createdOk:'Sochiin mirkaneessaaf galmeeffame!',
+  deletedOk:'Sochiin haqame.',
+  errorSave:"Olkaa'uun hin danda'amne: ", errorDelete:"Haqquun hin danda'amne: ",
+  requiredFields:'Maaloo dirqamoota hunda guuti.', invalidAmount:"Hamni zeeroo caalaa guddaa ta'uu qaba.",
+  insufficientBalance:'Baasii kanaaf hafteewwan gahaa hin jiru.',
+  logoutTitle:"Mirkaneessa Ba'uu", logoutText:"Dhuguma ba'uu barbaadda?",
+  accessDenied:'Fuula kana ilaaluuf hayyama hin qabdu.',
+  accessDeniedText:"Herregni hojjettootaa qofa qusannaa bulchuu danda'a.",
+  backToDashboard:"Gara Daashboordii Deebi'i", noPermission:'Hayyamni dhorkame.',
+  viewTitle:"Bal'ina Sochii", close:'Cufi',
+  customerInfo:'Odeeffannoo Maamilaa', txInfo:'Odeeffannoo Sochii',
+  unknown:'Hin beekamu', scopeAll:'Sochiiwwan hunda',
+  ttNumber:'TT / Lakkoofsa Wabii', ttHint:'Lakkoofsa addaa hojii baankii kanaaf.',
+  transferDate:'Guyyaa Hojii', bankName:'Baankii', chooseBank:'— Baankii filadhu —',
+  mobileProvider:'Dhiyeessaa Maallaqa Mobaaayilaa', chooseProvider:'— Dhiyeessaa filadhu —',
+  receiptPhoto:'Suuraa Nagahee', receiptTitle:'Nagahee itti maxxansi',
+  receiptHint:"Suuraa olkaa'uuf tuqi (JPG/PNG, hanga 3 MB)", receiptAdded:'Nagaheen itti maxxanfame',
+  receiptReplace:'Jijjiiri', receiptRemove:'Haqi', upload:"Olkaa'i",
+  duplicateTT:'Lakkoofsi TT/Wabii kun sochii biraaf duraan tajaajilamaa jira.',
+  ttRequired:'Lakkoofsi TT barbaachisa.', bankRequired:'Maaloo baankii filadhu.',
+  providerRequired:'Maaloo dhiyeessaa mobaaayilaa filadhu.', transferDateRequired:'Guyyaan hojii barbaachisa.',
+  bankTransferSection:"Bal'ina Hojii Baankii", mobileTransferSection:"Bal'ina Maallaqa Mobaaayilaa",
+  bank:'Baankii', provider:'Dhiyeessaa', ttNumberLabel:'Lakkoofsa TT', transferDateLabel:'Guyyaa Hojii', receipt:'Nagahee',
+  printSlip:'Siliipii Maxxansi', slipPreview:'Dur-ilaalcha Siliipii · A5', slipTitle:'Dur-ilaalcha Siliipii',
+  printStatus:'Haala Maxxansaa', notPrinted:'Maxxanfame hin taane',
+  printedOriginal:'Jalqabaa', printedCopy:'Garagdii',
+  printNo:'Lakkoofsa Maxxansaa', printCount:'Garagdiiwwan',
+  original:'JALQABAA', copy:'GARAGDII',
+  firstPrint:'Maxxansa jalqabaa — Jalqabaa', reprint:"Irra Deebi'ii Maxxansaa — Garagdii",
+  printedBy:'Kan Maxxanse', printedOn:'Yeroo Maxxanfame',
+  printError:"Haala maxxansaa haaromsuun hin danda'amne",
+  docTitle:'Siliipii Kaasaa', docTitleWithdrawal:'Siliipii Baasii',
+  amountInWords:'Jechaadhaan', cashierSign:'Kaffaltii Fudhattuu',
+  recordedBy:'Kan Galmeesse', approvedBy:'Kan Mirkaneesse',
+  savingsBlocked:'Qusannaan Cufame — Adaba Hin Kaffalamne',
+  savingsBlockedText:'Maamilli kun adaba hin kaffalamne qaba',
+  payFirst:'Qusannaa haaraa galmeessuu kee dura duraan kaffali.',
+  blocked:'Cufame', payPenalty:'Adaba Kaffali',
+  minDepositReq:'Kaasaan Guddaan Barbaachisu:', minDepositHint:"Hamni yoo xiqqaate gatii kanaan ta'uu qaba",
+  amountTooSmall:"Hamni yoo xiqqaate ta'uu qaba",
+  unpaidWarning:"Qusannaan ji'aa duraanii hin kaffalamne argame.",
+  upToDate:'Qusannaan duraaniin hundi yeroon isaa eeggate.',
+  fromSavings:'Qusannaa Irraa', external:'Alaa',
+  shareHistory:'Seenaa Hisaa (Dhumaa 5)', penaltyHistory:'Seenaa Adabaa (Dhumaa 5)',
+  viewAll:'Hunda ilaali →', noShareTx:'Amma ammaatti sochiin hisaa hin jiru', noPenaltyTx:'Amma ammaatti adabni hin jiru',
+  buyIn:'Bittaa/Seensa', sellOut:'Gurgurtaa/Baasii',
+  netBalance:'Hafteewwan Qulqulluu', totalSavingsGross:'Qusannaa Waliigalaa (Gross)',
+  pendingSavings:'Qusannaa Eegaa Jiru', unpaidPrevious:'Kan Duraa Hin Kaffalamne', nextDue:'Qusannaa Itti Aanu Dhaqqabu',
+  totalShares:'Hisaawwan Waliigalaa', netShareValue:'Gatii Hisaa Qulqulluu',
+  penaltiesFromSavings:'Adaba Qusannaa Irraa',
+  checkPenalties:"Adaboota Sakatta'i", checking:"Sakatta'aa jira…",
+  arrears:'Liqii Hafte', monthsBehind:"Ji'oota Duubatti Hafe",
+  minMonthly:"Qusannaa Ji'a Xiqqaa",
+  mustPayArrears:"Kaasaan xiqqaan ji'oota dhabame {n} qabaachuu qaba — liqii hafte {amt}",
+  depositClearsArrears:"Kaasaan kun ji'oota dhabaman {n} qulqulleessa",
+  savingsGracePeriod:'Yeroo Araaraa Qusannaa',
+  savingsPenaltyGenerated:"Adabni qusannaa {amt} ji'oota hin kaffalamne {n}'if uumame. Fuula Adaboota irraa kaffali.",
+  savingsPenaltyAmount:'Adaba Qusannaa', loanPenaltyAmount:'Adaba Liqii',
+  loanPenaltyAlsoExists:'Maamilli kun adaba liqii {amt} qabas',
+  managedOnLoansPage:'Fuula Liqiiwwan irratti bulchi', doesNotBlockSavings:'Qusannaa hin dhorku',
   memberNotLinked:'Herregni hin hidhamne',
-  memberNotLinkedText:'Herregni miseensummaa kee galmee maamilaa waliin hin hidhamne. Maaloo bulchaa SACCO keessan qunnamaa.'
+  memberNotLinkedText:'Herregni miseensummaa kee galmee maamilaa waliin hin hidhamne. Maaloo bulchaa SACCO keessan qunnamaa.',
+  loadingData:"Ragaa fe'aa jira…", today:"Har'a"
 };
+
 const SUPPORTED = ['en','am','om'];
 const FALLBACK = 'en';
 const LANG_KEY = 'sacco.lang';
@@ -873,7 +1064,7 @@ let LANG = 'en';
 try { LANG = localStorage.getItem(LANG_KEY) || 'en'; if (!SUPPORTED.includes(LANG)) LANG = 'en'; } catch(e){}
 const t = (k, v) => {
   let s = (I18N[LANG] && I18N[LANG][k]) || I18N[FALLBACK][k] || k;
-  if (v) Object.keys(v).forEach(x => { s = s.replace('{'+x+'}', v[x]); });
+  if (v) Object.keys(v).forEach(x => { s = s.replace('{' + x + '}', v[x]); });
   return s;
 };
 
@@ -910,7 +1101,6 @@ const customerName = (c) => {
 };
 const normalizePhone = (v) => { let s=String(v||'').replace(/\D/g,''); if (s.startsWith('251')&&s.length>9) s=s.slice(3); if (s.startsWith('0')) s=s.slice(1); return s.slice(0,9); };
 const formatPhone = (v) => { const s=normalizePhone(v); if (s.length!==9) return v||''; return '+251 ' + s.replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3'); };
-const fileToDataURL = (file) => new Promise((resolve,reject) => { const r=new FileReader(); r.onload=()=>resolve(r.result); r.onerror=reject; r.readAsDataURL(file); });
 function toast(msg, type = 'success') {
   const wrap = document.getElementById('toast-container');
   if (!wrap) return;
@@ -940,24 +1130,15 @@ const APP = {
   workarea: { districtId:'', branchId:'' },
   filters: { search:'', districtId:'', branchId:'', type:'', status:'', print:'' },
   page: 1, pageSize: 20, viewMode: 'table',
-  memberDataLoaded: false,
-  memberFetchOk: true,
-  _errors: {}
+  memberDataLoaded: false, memberFetchOk: true, _errors: {}
 };
 try { APP.viewMode = localStorage.getItem('savings-view') || 'table'; } catch(e){}
 
-let minSavingsAmount = 0;
-let shareValue = 100;
-let savingsPenaltyRate = 0.05;
+let minSavingsAmount = 0, shareValue = 100, savingsPenaltyRate = 0.05;
 let penaltyPaymentSources = ['savings','saving','from_savings','savings_account','member_savings','sacco_savings','from_saving'];
-let deductPenaltyFromSavings = true;
-let savingsGracePeriod         = 7;
-let savingsPenaltiesEnabled    = true;
-let savingsPenaltyAutoGenerate = true;
-let savingsPenaltiesApply      = true;
-let savingsPenaltiesMinAmount  = 0;
-let savingsPenaltiesMaxAmount  = 0;
-let enforceSavingsArrears      = true;
+let deductPenaltyFromSavings = true, savingsGracePeriod = 7;
+let savingsPenaltiesEnabled = true, savingsPenaltyAutoGenerate = true, savingsPenaltiesApply = true;
+let savingsPenaltiesMinAmount = 0, savingsPenaltiesMaxAmount = 0, enforceSavingsArrears = true;
 
 const ROLE_LABELS = {
   super_admin:'role_super_admin', admin:'role_admin', manager:'role_manager',
@@ -966,13 +1147,13 @@ const ROLE_LABELS = {
 };
 const roleLabel = (r) => t(ROLE_LABELS[r]) || (r||'').replace(/_/g,' ');
 
-const isSuper      = () => APP.profile?.role === 'super_admin';
-const isDistrict   = () => APP.profile?.role === 'admin';
-const isAuditor    = () => APP.profile?.role === 'auditor';
-const isManager    = () => APP.profile?.role === 'manager';
-const isCashier    = () => ['cashier','teller','accountant'].includes(APP.profile?.role);
+const isSuper = () => APP.profile?.role === 'super_admin';
+const isDistrict = () => APP.profile?.role === 'admin';
+const isAuditor = () => APP.profile?.role === 'auditor';
+const isManager = () => APP.profile?.role === 'manager';
+const isCashier = () => ['cashier','teller','accountant'].includes(APP.profile?.role);
 const isBranchRole = () => ['manager','cashier','teller','accountant'].includes(APP.profile?.role);
-const isMember     = () => APP.profile?.role === 'member';
+const isMember = () => APP.profile?.role === 'member';
 
 const canView    = () => isSuper() || isDistrict() || isBranchRole() || isAuditor() || isMember();
 const canCreate  = () => isSuper() || isDistrict() || isCashier();
@@ -981,44 +1162,22 @@ const canApprove = () => isSuper() || isDistrict() || isManager();
 const canDelete  = () => isSuper() || isDistrict();
 const canPrint   = () => isSuper() || isDistrict() || isManager() || isCashier();
 
-function inScopeCustomer(c) {
-  if (!c) return isSuper();
-  if (isSuper()) return true;
-  if (isAuditor()) return true;
-  if (isDistrict()) return c.districtId === APP.profile.districtId || c.district === APP.profile.districtId;
-  if (isManager() || isCashier()) return c.branchId === APP.profile.branchId;
-  if (isMember()) {
-    const p = APP.profile || {};
-    return c.userId === p.id || c.customerId === p.customerId || c.id === p.customerId
-        || c.customerCode === p.customerCode;
-  }
-  return false;
-}
-
 function scopeCustomers() {
   if (!APP.profile) return [];
   const role = APP.profile.role;
   if (role === 'super_admin' || role === 'auditor') return APP.customers.slice();
   if (role === 'admin') return APP.customers.filter(c => c.districtId === APP.profile.districtId || c.district === APP.profile.districtId);
-  if (['manager','cashier','teller','accountant'].includes(role))
-    return APP.customers.filter(c => c.branchId === APP.profile.branchId);
+  if (['manager','cashier','teller','accountant'].includes(role)) return APP.customers.filter(c => c.branchId === APP.profile.branchId);
   if (role === 'member') {
     const p = APP.profile;
     if (!p.customerId && !p.customerCode) return [];
-    return APP.customers.filter(c =>
-      c.userId === p.id
-      || c.id === p.customerId
-      || c.customerId === p.customerId
-      || (p.customerCode && c.customerId === p.customerCode)
-    );
+    return APP.customers.filter(c => c.userId === p.id || c.id === p.customerId || c.customerId === p.customerId || (p.customerCode && c.customerId === p.customerCode));
   }
   return [];
 }
 function isSavingsTx(tx) {
   const type = String(tx.type || '').toLowerCase();
-  return type === 'savings' || type === 'deposit'
-      || type === 'withdrawal' || type === 'individual_withdrawal'
-      || type === 'leaving_withdrawal';
+  return type === 'savings' || type === 'deposit' || type === 'withdrawal' || type === 'individual_withdrawal' || type === 'leaving_withdrawal';
 }
 function filterWorkareaTxns(list) {
   if (isMember()) return list;
@@ -1030,8 +1189,7 @@ function filterWorkareaTxns(list) {
     if (c) {
       if (districtId) {
         const keys = district ? [district.id, district.code, district.name].filter(Boolean) : [districtId];
-        const matches = keys.some(k => c.districtId === k || c.district === k || c.districtCode === k);
-        if (!matches) return false;
+        if (!keys.some(k => c.districtId === k || c.district === k || c.districtCode === k)) return false;
       }
       if (branchId && c.branchId !== branchId) return false;
       return true;
@@ -1043,51 +1201,39 @@ function filterWorkareaTxns(list) {
 }
 function scopeTransactions() {
   const scoped = scopeCustomers();
-  const ids  = new Set(scoped.map(c => c.id));
+  const ids = new Set(scoped.map(c => c.id));
   const cids = new Set(scoped.map(c => c.customerId).filter(Boolean));
   return APP.transactions.filter(tx => {
     if (!isSavingsTx(tx)) return false;
-    const mId   = tx.memberId || tx.customerId;
+    const mId = tx.memberId || tx.customerId;
     const docId = tx.customerDocId;
     return ids.has(mId) || cids.has(mId) || (docId && ids.has(docId));
   });
 }
-function customerById(id) {
-  if (!id) return null;
-  return APP.customers.find(c => c.id === id || c.customerId === id) || null;
-}
-function districtById(id) { return APP.districts.find(d => d.id === id) || null; }
-function branchById(id) { return APP.branches.find(b => b.id === id) || null; }
+function customerById(id) { if (!id) return null; return APP.customers.find(c => c.id === id || c.customerId === id) || null; }
 
 function customerBalance(customer) {
   if (!customer) return 0;
   const cid = customer.customerId || customer.id;
   let total = 0;
   APP.transactions.forEach(tx => {
-    const match = tx.customerId === cid || tx.memberId === cid ||
-                  tx.customerId === customer.id || tx.memberId === customer.id ||
-                  tx.customerDocId === customer.id;
+    const match = tx.customerId === cid || tx.memberId === cid || tx.customerId === customer.id || tx.memberId === customer.id || tx.customerDocId === customer.id;
     if (!match) return;
-    const status = String(tx.status || '').toLowerCase();
-    if (!['approved','completed','paid','printed','done'].includes(status)) return;
+    if (!['approved','completed','paid','printed','done'].includes(String(tx.status || '').toLowerCase())) return;
     const type = String(tx.type || '').toLowerCase();
     const amt = num(tx.amount);
     if (type === 'savings' || type === 'deposit') total += amt;
-    else if (type === 'withdrawal' || type === 'individual_withdrawal' || type === 'leaving_withdrawal') total -= amt;
-    else if (type === 'penalty') {
-      if (!isPenaltyPaid(tx)) return;
-      if (!isPenaltyPaidFromSavings(tx)) return;
-      if (!isSavingsPenalty(tx)) return;
-      total -= amt;
-    }
+    else if (['withdrawal','individual_withdrawal','leaving_withdrawal'].includes(type)) total -= amt;
+    else if (type === 'penalty' && isPenaltyPaid(tx) && isPenaltyPaidFromSavings(tx) && isSavingsPenalty(tx)) total -= amt;
   });
   return Math.max(0, total);
 }
-function isSavingsPenalty(p) {
-  return String(p?.penaltyType || '').toLowerCase() === 'savings';
-}
-function isLoanPenalty(p) {
-  return !isSavingsPenalty(p);
+function isSavingsPenalty(p) { return String(p?.penaltyType || '').toLowerCase() === 'savings'; }
+function isPenaltyPaid(p) { return !!p && ['paid','done','approved','completed'].includes(String(p.status || '').toLowerCase()); }
+function isPenaltyPaidFromSavings(p) {
+  if (!p) return false;
+  const raw = p.paymentMethod || p.paidFrom || p.paymentSource || p.source || p.method || p.paymentType || '';
+  return !!raw && penaltyPaymentSources.includes(String(raw).toLowerCase().trim());
 }
 
 async function getMemberPenaltiesWithDetails(memberId, scope = 'all') {
@@ -1095,16 +1241,12 @@ async function getMemberPenaltiesWithDetails(memberId, scope = 'all') {
     if (!memberId) return { total: 0, details: [], savingsTotal: 0, loanTotal: 0 };
     const ids = new Set([memberId]);
     const cust = customerById(memberId);
-    if (cust) {
-      if (cust.id) ids.add(cust.id);
-      if (cust.customerId) ids.add(cust.customerId);
-    }
+    if (cust) { if (cust.id) ids.add(cust.id); if (cust.customerId) ids.add(cust.customerId); }
     const merged = new Map();
     for (const id of ids) {
       if (!id) continue;
       try {
-        const snap = await getDocs(query(collection(db,'transactions'),
-          where('memberId','==',id), where('type','==','penalty'), where('status','==','pending')));
+        const snap = await getDocs(query(collection(db,'transactions'), where('memberId','==',id), where('type','==','penalty'), where('status','==','pending')));
         snap.forEach(d => { if (!merged.has(d.id)) merged.set(d.id, d); });
       } catch(e){}
     }
@@ -1114,84 +1256,61 @@ async function getMemberPenaltiesWithDetails(memberId, scope = 'all') {
       const data = d.data();
       const amount = num(data.amount);
       const isSav = isSavingsPenalty(data);
-      if (isSav) savingsTotal += amount;
-      else       loanTotal    += amount;
+      if (isSav) savingsTotal += amount; else loanTotal += amount;
       if (scope === 'savings' && !isSav) return;
-      if (scope === 'loan'    &&  isSav) return;
+      if (scope === 'loan' && isSav) return;
       total += amount;
-      details.push({
-        id: d.id, amount,
-        unpaidMonths: data.unpaidMonths || 0,
-        monthlyPayment: data.monthlyPayment || 0,
-        penaltyRate: data.penaltyRate || savingsPenaltyRate,
-        penaltyType: isSav ? 'savings' : 'loan',
-        loanId: data.loanId || null,
-        description: data.description || ''
-      });
+      details.push({ id: d.id, amount, unpaidMonths: data.unpaidMonths || 0, monthlyPayment: data.monthlyPayment || 0, penaltyRate: data.penaltyRate || savingsPenaltyRate, penaltyType: isSav ? 'savings' : 'loan', loanId: data.loanId || null, description: data.description || '' });
     });
     return { total, details, savingsTotal: round2(savingsTotal), loanTotal: round2(loanTotal) };
   } catch(e) { return { total: 0, details: [], savingsTotal: 0, loanTotal: 0 }; }
 }
 
-/* ─────────────────────────────────────────────────────────────────────────
-   FIX #1: computeSavingsArrears
-   Only COMPLETED months count as due. A customer who joined today owes
-   nothing yet. The old code used `dueMonths = monthsElapsed + 1`, which
-   made a brand-new customer look 1 month behind and triggered a penalty.
-   ──────────────────────────────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════════════
+   PENALTY FIX #1: computeSavingsArrears
+   Only COMPLETED months count as due. New customers are never penalized.
+   Old:  dueMonths = monthsElapsed + 1   ← bug (phantom 1 month)
+   New:  dueMonths = monthsElapsed
+   ═══════════════════════════════════════════════════════════════════════ */
 function computeSavingsArrears(customer) {
-  const empty = {
-    monthsBehind: 0, arrearsAmount: 0,
-    expectedTotal: 0, actualTotal: 0,
-    nextDue: null, joinDate: null, dueMonths: 0,
-    coveredMonths: 0, penaltyWorthyMonths: 0
-  };
+  const empty = { monthsBehind: 0, arrearsAmount: 0, expectedTotal: 0, actualTotal: 0, nextDue: null, joinDate: null, dueMonths: 0, coveredMonths: 0, penaltyWorthyMonths: 0 };
   if (!customer || !minSavingsAmount || minSavingsAmount <= 0) return empty;
 
-  const joinRaw = customer.createdAt || customer.joinDate || customer.dateJoined
-               || customer.registrationDate || customer.startDate || customer.membershipDate;
+  const joinRaw = customer.createdAt || customer.joinDate || customer.dateJoined || customer.registrationDate || customer.startDate || customer.membershipDate;
   const joinDate = toDate(joinRaw);
   if (!joinDate) return empty;
 
   const graceMs = Math.max(0, Number(savingsGracePeriod) || 0) * 86400000;
   const nowShifted = new Date(Date.now() - graceMs);
 
-  let monthsElapsed = (nowShifted.getFullYear() - joinDate.getFullYear()) * 12
-                    + (nowShifted.getMonth()   - joinDate.getMonth());
+  let monthsElapsed = (nowShifted.getFullYear() - joinDate.getFullYear()) * 12 + (nowShifted.getMonth() - joinDate.getMonth());
   if (nowShifted.getDate() < joinDate.getDate()) monthsElapsed -= 1;
   monthsElapsed = Math.max(0, monthsElapsed);
 
-  const dueMonths     = monthsElapsed;
+  const dueMonths = monthsElapsed;
   const expectedTotal = dueMonths * minSavingsAmount;
 
-  const cid   = customer.customerId || customer.id;
+  const cid = customer.customerId || customer.id;
   const docId = customer.id;
-
   let actualTotal = 0;
   APP.transactions.forEach(tx => {
-    const match = tx.customerId === cid || tx.memberId === cid
-               || tx.customerId === customer.id || tx.memberId === customer.id
-               || tx.customerDocId === docId;
+    const match = tx.customerId === cid || tx.memberId === cid || tx.customerId === customer.id || tx.memberId === customer.id || tx.customerDocId === docId;
     if (!match) return;
-    const st = String(tx.status || '').toLowerCase();
-    if (!['approved','completed','paid','printed','done'].includes(st)) return;
+    if (!['approved','completed','paid','printed','done'].includes(String(tx.status || '').toLowerCase())) return;
     const type = String(tx.type || '').toLowerCase();
     if (type === 'savings' || type === 'deposit') actualTotal += num(tx.amount);
   });
 
   const arrearsAmount = Math.max(0, round2(expectedTotal - actualTotal));
-  const monthsBehind  = minSavingsAmount > 0 ? Math.ceil(arrearsAmount / minSavingsAmount) : 0;
+  const monthsBehind = minSavingsAmount > 0 ? Math.ceil(arrearsAmount / minSavingsAmount) : 0;
 
   let coveredMonths = 0;
   APP.transactions.forEach(tx => {
-    const match = tx.customerId === cid || tx.memberId === cid
-               || tx.customerId === customer.id || tx.memberId === customer.id
-               || tx.customerDocId === docId;
+    const match = tx.customerId === cid || tx.memberId === cid || tx.customerId === customer.id || tx.memberId === customer.id || tx.customerDocId === docId;
     if (!match) return;
     if (String(tx.type || '').toLowerCase() !== 'penalty') return;
     if (!isSavingsPenalty(tx)) return;
-    const st = String(tx.status || '').toLowerCase();
-    if (!['paid','done','approved','completed'].includes(st)) return;
+    if (!['paid','done','approved','completed'].includes(String(tx.status || '').toLowerCase())) return;
     coveredMonths += num(tx.unpaidMonths) || 0;
   });
 
@@ -1200,8 +1319,7 @@ function computeSavingsArrears(customer) {
 
   return {
     monthsBehind, arrearsAmount,
-    expectedTotal: round2(expectedTotal),
-    actualTotal:   round2(actualTotal),
+    expectedTotal: round2(expectedTotal), actualTotal: round2(actualTotal),
     nextDue, joinDate, dueMonths, coveredMonths,
     penaltyWorthyMonths: Math.max(0, monthsBehind - coveredMonths)
   };
@@ -1219,57 +1337,27 @@ function assignableBranches(did) {
   return [];
 }
 const districtLocked = () => !isSuper() && !isAuditor();
-const branchLocked   = () => isBranchRole();
+const branchLocked = () => isBranchRole();
 function initWorkarea() {
   if (isSuper() || isAuditor() || isMember()) APP.workarea = { districtId:'', branchId:'' };
   else if (isDistrict()) APP.workarea = { districtId: APP.profile.districtId || '', branchId: '' };
   else if (isBranchRole()) APP.workarea = { districtId: APP.profile.districtId || '', branchId: APP.profile.branchId || '' };
 }
-
 function isTxCounted(tx) {
   if (!tx) return false;
-  const s = String(tx.status || '').toLowerCase();
-  if (['approved','completed','done','paid','printed'].includes(s)) return true;
+  if (['approved','completed','done','paid','printed'].includes(String(tx.status || '').toLowerCase())) return true;
   return tx.printed === true;
 }
-function isPenaltyPaid(p) {
-  if (!p) return false;
-  const s = String(p.status || '').toLowerCase();
-  return ['paid','done','approved','completed'].includes(s);
-}
-function isPenaltyPaidFromSavings(p) {
-  if (!p) return false;
-  const raw = p.paymentMethod || p.paidFrom || p.paymentSource || p.source || p.method || p.paymentType || '';
-  const m = String(raw).toLowerCase().trim();
-  return !!m && penaltyPaymentSources.includes(m);
-}
-function getCustomerPenalties(customerId) {
-  let paidFromSavings = 0;
-  const history = [];
-  APP.transactions.filter(tx => String(tx.type||'').toLowerCase() === 'penalty').forEach(p => {
-    const match = p.memberId === customerId || p.customerId === customerId
-               || p.customerDocId === customerId;
-    if (!match) return;
-    const amount = num(p.amount);
-    const isPaid = isPenaltyPaid(p);
-    if (isPaid && deductPenaltyFromSavings && isPenaltyPaidFromSavings(p)) paidFromSavings += amount;
-    history.push({ id: p.id, amount, status: p.status, fromSavings: isPenaltyPaidFromSavings(p), date: p.date || p.paidAt || p.createdAt });
-  });
-  history.sort((a,b) => (toDate(b.date)?.getTime() || 0) - (toDate(a.date)?.getTime() || 0));
-  return { paidFromSavings: round2(paidFromSavings), history };
-}
 
-/* ─────────────────────────────────────────────────────────────────────────
-   FIX #2: checkAndCreateSavingsPenalty
-   Hard guard: a customer who has not yet completed at least one full month
-   since joining is never penalised — even if the arrears math changes in
-   the future.
-   ──────────────────────────────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════════════
+   PENALTY FIX #2: checkAndCreateSavingsPenalty
+   Hard guard — new customers are never penalized in their first month.
+   ═══════════════════════════════════════════════════════════════════════ */
 async function checkAndCreateSavingsPenalty(customerId, customerDocId) {
   try {
-    if (!savingsPenaltiesEnabled)    return { penaltyAmount:0, unpaidMonths:0, skipped:'disabled' };
+    if (!savingsPenaltiesEnabled) return { penaltyAmount:0, unpaidMonths:0, skipped:'disabled' };
     if (!savingsPenaltyAutoGenerate) return { penaltyAmount:0, unpaidMonths:0, skipped:'manual' };
-    if (!savingsPenaltiesApply)      return { penaltyAmount:0, unpaidMonths:0, skipped:'not-applicable' };
+    if (!savingsPenaltiesApply) return { penaltyAmount:0, unpaidMonths:0, skipped:'not-applicable' };
     if (!minSavingsAmount || minSavingsAmount <= 0) return { penaltyAmount:0, unpaidMonths:0, skipped:'no-min' };
 
     const customer = customerById(customerId) || APP.customers.find(c => c.id === customerDocId);
@@ -1277,21 +1365,15 @@ async function checkAndCreateSavingsPenalty(customerId, customerDocId) {
 
     const ar = computeSavingsArrears(customer);
 
-    if (!ar.joinDate || ar.dueMonths === 0) {
-      return { penaltyAmount:0, unpaidMonths:0, skipped:'first-month' };
-    }
-
+    /* HARD GUARD: never penalize a customer who has not completed at least one full month */
+    if (!ar.joinDate || ar.dueMonths === 0) return { penaltyAmount:0, unpaidMonths:0, skipped:'first-month' };
     if (ar.monthsBehind === 0) return { penaltyAmount:0, unpaidMonths:0, skipped:'uptodate' };
 
     const existingSavings = await getMemberPenaltiesWithDetails(customerId, 'savings');
-    if (existingSavings.total > 0) {
-      return { penaltyAmount: round2(existingSavings.total), unpaidMonths: ar.monthsBehind, skipped:'existing' };
-    }
+    if (existingSavings.total > 0) return { penaltyAmount: round2(existingSavings.total), unpaidMonths: ar.monthsBehind, skipped:'existing' };
 
     const chargeableMonths = ar.penaltyWorthyMonths || ar.monthsBehind;
-    if (chargeableMonths === 0) {
-      return { penaltyAmount:0, unpaidMonths: ar.monthsBehind, skipped:'covered' };
-    }
+    if (chargeableMonths === 0) return { penaltyAmount:0, unpaidMonths: ar.monthsBehind, skipped:'covered' };
 
     let penaltyAmount = round2(minSavingsAmount * chargeableMonths * savingsPenaltyRate);
     if (savingsPenaltiesMinAmount > 0 && penaltyAmount < savingsPenaltiesMinAmount) penaltyAmount = savingsPenaltiesMinAmount;
@@ -1299,27 +1381,15 @@ async function checkAndCreateSavingsPenalty(customerId, customerDocId) {
     if (penaltyAmount <= 0) return { penaltyAmount:0, unpaidMonths: ar.monthsBehind };
 
     await setDoc(doc(collection(db,'transactions')), {
-      memberId: customerId,
-      customerId: customerId,
-      customerDocId: customerDocId || customer.id,
-      customerName: customerName(customer),
-      type: 'penalty',
-      penaltyType: 'savings',
-      loanId: null,
-      amount: penaltyAmount,
-      unpaidMonths: chargeableMonths,
-      monthlyPayment: minSavingsAmount,
-      penaltyRate: savingsPenaltyRate,
-      status: 'pending',
-      date: serverTimestamp(),
-      createdAt: serverTimestamp(),
-      districtId: customer.districtId || null,
-      districtName: customer.districtName || null,
-      branchId: customer.branchId || null,
-      branchName: customer.branchName || null,
+      memberId: customerId, customerId: customerId, customerDocId: customerDocId || customer.id,
+      customerName: customerName(customer), type: 'penalty', penaltyType: 'savings', loanId: null,
+      amount: penaltyAmount, unpaidMonths: chargeableMonths, monthlyPayment: minSavingsAmount,
+      penaltyRate: savingsPenaltyRate, status: 'pending',
+      date: serverTimestamp(), createdAt: serverTimestamp(),
+      districtId: customer.districtId || null, districtName: customer.districtName || null,
+      branchId: customer.branchId || null, branchName: customer.branchName || null,
       description: `Savings penalty for ${chargeableMonths} unpaid month(s) — (${minSavingsAmount.toFixed(2)} × ${chargeableMonths}) × ${(savingsPenaltyRate*100).toFixed(1)}%`,
-      createdBy: 'system-auto',
-      paymentMethod: 'savings'
+      createdBy: 'system-auto', paymentMethod: 'savings'
     });
     toast(t('savingsPenaltyGenerated', { amt: penaltyAmount.toFixed(2), n: chargeableMonths }), 'warning');
     return { penaltyAmount, unpaidMonths: chargeableMonths };
@@ -1330,9 +1400,7 @@ async function checkAndCreateSavingsPenalty(customerId, customerDocId) {
 }
 
 const NAV = [
-  { section:'navOverview', items:[
-    { key:'dashboard', icon:'fa-th-large', href:'dashboard.html', roles:['*'] }
-  ]},
+  { section:'navOverview', items:[{ key:'dashboard', icon:'fa-th-large', href:'dashboard.html', roles:['*'] }]},
   { section:'navNetwork', items:[
     { key:'districts', icon:'fa-map-marked-alt', href:'districts.html', roles:['super_admin','admin','auditor'] },
     { key:'branches', icon:'fa-code-branch', href:'branches.html', roles:['super_admin','admin','auditor','manager','cashier','teller','accountant'] }
@@ -1363,9 +1431,7 @@ function renderShell() {
     const items = g.items.filter(canSeeNav);
     if (!items.length) return '';
     return `<div class="sidebar__section">${esc(t(g.section))}</div>` +
-      items.map(it => `<a class="nav-item${it.key==='savings'?' is-active':''}" href="${it.href}" data-tooltip="${esc(t(it.key))}">
-        <i class="fas ${it.icon}"></i><span class="nav-item__label">${esc(t(it.key))}</span>
-      </a>`).join('');
+      items.map(it => `<a class="nav-item${it.key==='savings'?' is-active':''}" href="${it.href}" data-tooltip="${esc(t(it.key))}"><i class="fas ${it.icon}"></i><span class="nav-item__label">${esc(t(it.key))}</span></a>`).join('');
   }).join('');
   const p = APP.profile || {};
   const avatarHtml = p.photoURL ? `<img src="${esc(p.photoURL)}" alt="">` : esc(initials(p.fullName || p.name || p.email || 'U'));
@@ -1404,20 +1470,14 @@ function renderShell() {
               <span class="user-btn__role">${esc(roleLabel(p.role))}</span>
             </div>
             <div class="dropdown__panel hidden" id="userMenu">
-              <div class="dropdown__header">
-                <strong>${esc(p.fullName || p.name || 'User')}</strong>
-                <span>${esc(p.email || '')} · ${esc(roleLabel(p.role))}</span>
-              </div>
-              <button class="dropdown__item dropdown__item--danger" id="menuLogout">
-                <i class="fas fa-sign-out-alt"></i><span>${esc(t('logout'))}</span>
-              </button>
+              <div class="dropdown__header"><strong>${esc(p.fullName || p.name || 'User')}</strong><span>${esc(p.email || '')} · ${esc(roleLabel(p.role))}</span></div>
+              <button class="dropdown__item dropdown__item--danger" id="menuLogout"><i class="fas fa-sign-out-alt"></i><span>${esc(t('logout'))}</span></button>
             </div>
           </div>
         </div>
       </header>
       <main class="main" id="mainContent"></main>
-    </div>
-  `;
+    </div>`;
   document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
   document.getElementById('sbCollapseBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -1430,21 +1490,10 @@ function renderShell() {
   document.getElementById('sbLogout')?.addEventListener('click', showLogoutModal);
   document.getElementById('menuLogout')?.addEventListener('click', showLogoutModal);
   const ub = document.getElementById('userBtn');
-  ub?.addEventListener('click', (e) => {
-    if (e.target.closest('#userMenu')) return;
-    document.getElementById('userMenu')?.classList.toggle('hidden');
-  });
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('#userBtn')) document.getElementById('userMenu')?.classList.add('hidden');
-  });
-
+  ub?.addEventListener('click', (e) => { if (!e.target.closest('#userMenu')) document.getElementById('userMenu')?.classList.toggle('hidden'); });
+  document.addEventListener('click', (e) => { if (!e.target.closest('#userBtn')) document.getElementById('userMenu')?.classList.add('hidden'); });
   renderMain();
 }
-
-/* ─────────────────────────────────────────────────────────────────────────
-   Reconstruction of everything below the truncation point.
-   Matches the CSS classes, translations and patterns used above.
-   ──────────────────────────────────────────────────────────────────────── */
 
 function setLang(lang) {
   if (!SUPPORTED.includes(lang)) return;
@@ -1462,10 +1511,7 @@ function showLogoutModal() {
   wrap.innerHTML = `
     <div class="modal" style="max-width:440px;">
       <div class="modal__head">
-        <div>
-          <div class="modal__title">${esc(t('logoutTitle'))}</div>
-          <div class="modal__sub">${esc(t('logoutText'))}</div>
-        </div>
+        <div><div class="modal__title">${esc(t('logoutTitle'))}</div><div class="modal__sub">${esc(t('logoutText'))}</div></div>
         <button class="modal__close" data-close><i class="fas fa-times"></i></button>
       </div>
       <div class="modal__foot">
@@ -1476,10 +1522,7 @@ function showLogoutModal() {
     </div>`;
   document.body.appendChild(wrap);
   wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => wrap.remove()));
-  wrap.querySelector('[data-confirm]').addEventListener('click', () => {
-    wrap.remove();
-    forceLogout('manual');
-  });
+  wrap.querySelector('[data-confirm]').addEventListener('click', () => { wrap.remove(); forceLogout('manual'); });
   wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove(); });
 }
 
@@ -1487,18 +1530,13 @@ function renderMain() {
   const host = document.getElementById('mainContent');
   if (!host) return;
   if (!APP.profile || !canView()) {
-    host.innerHTML = `<div class="empty"><i class="fas fa-lock"></i>
-      <div class="empty__title">${esc(t('accessDenied'))}</div>
-      <div class="empty__text">${esc(t('accessDeniedText'))}</div></div>`;
+    host.innerHTML = `<div class="empty"><i class="fas fa-lock"></i><div class="empty__title">${esc(t('accessDenied'))}</div><div class="empty__text">${esc(t('accessDeniedText'))}</div></div>`;
     return;
   }
   if (isMember() && !scopeCustomers().length && APP.memberDataLoaded) {
-    host.innerHTML = `<div class="empty"><i class="fas fa-user-slash"></i>
-      <div class="empty__title">${esc(t('memberNotLinked'))}</div>
-      <div class="empty__text">${esc(t('memberNotLinkedText'))}</div></div>`;
+    host.innerHTML = `<div class="empty"><i class="fas fa-user-slash"></i><div class="empty__title">${esc(t('memberNotLinked'))}</div><div class="empty__text">${esc(t('memberNotLinkedText'))}</div></div>`;
     return;
   }
-
   const filtered = computeFiltered();
   const totalPages = Math.max(1, Math.ceil(filtered.length / APP.pageSize));
   if (APP.page > totalPages) APP.page = totalPages;
@@ -1510,15 +1548,10 @@ function renderMain() {
     ${renderStats(filtered)}
     <div class="card">
       ${renderToolbar()}
-      ${APP.viewMode === 'table' ? renderTable(slice, filtered.length) : renderCards(slice)}
+      ${APP.viewMode === 'table' ? renderTable(slice) : renderCards(slice)}
       ${renderPagination(filtered.length)}
-    </div>
-  `;
-
-  bindHeaderEvents();
-  bindWorkareaEvents();
-  bindToolbarEvents();
-  bindRowEvents();
+    </div>`;
+  bindHeaderEvents(); bindWorkareaEvents(); bindToolbarEvents(); bindRowEvents();
 }
 
 function computeFiltered() {
@@ -1552,18 +1585,11 @@ function computeFiltered() {
     }
     if (q) {
       const c = customerById(tx.customerId || tx.memberId) || {};
-      const hay = [
-        customerName(c), c.customerId, tx.reference, tx.ref, tx.ttNumber,
-        tx.phone, c.phone, tx.method, tx.paymentMethod
-      ].filter(Boolean).join(' ').toLowerCase();
+      const hay = [customerName(c), c.customerId, tx.reference, tx.ref, tx.ttNumber, tx.phone, c.phone, tx.method, tx.paymentMethod].filter(Boolean).join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
-  }).sort((a,b) => {
-    const ad = toDate(a.date)?.getTime() || 0;
-    const bd = toDate(b.date)?.getTime() || 0;
-    return bd - ad;
-  });
+  }).sort((a,b) => (toDate(b.date)?.getTime() || 0) - (toDate(a.date)?.getTime() || 0));
 }
 
 function renderHeader() {
@@ -1582,9 +1608,7 @@ function renderHeader() {
         <div class="page-head__sub">${esc(t('pageSub'))}</div>
         ${scopeBadge}
       </div>
-      <div class="page-head__actions">
-        ${canCreate() ? `<button class="btn btn--primary" id="btnAddTx"><i class="fas fa-plus"></i>${esc(t('addTransaction'))}</button>` : ''}
-      </div>
+      <div class="page-head__actions">${canCreate() ? `<button class="btn btn--primary" id="btnAddTx"><i class="fas fa-plus"></i>${esc(t('addTransaction'))}</button>` : ''}</div>
     </div>
     <div class="breadcrumb">
       <span class="breadcrumb__item is-link" onclick="location.href='dashboard.html'">${esc(t('breadcrumbHome'))}</span>
@@ -1594,27 +1618,16 @@ function renderHeader() {
 
 function renderWorkarea() {
   const districts = assignableDistricts();
-  const branches  = assignableBranches(APP.workarea.districtId);
-  const dOpts = `<option value="">${esc(t('allDistricts'))}</option>` +
-    districts.map(d => `<option value="${esc(d.id)}" ${APP.workarea.districtId===d.id?'selected':''}>${esc(d.name || d.id)}</option>`).join('');
-  const bOpts = `<option value="">${esc(t('allBranches'))}</option>` +
-    branches.map(b => `<option value="${esc(b.id)}" ${APP.workarea.branchId===b.id?'selected':''}>${esc(b.name || b.id)}</option>`).join('');
+  const branches = assignableBranches(APP.workarea.districtId);
+  const dOpts = `<option value="">${esc(t('allDistricts'))}</option>` + districts.map(d => `<option value="${esc(d.id)}" ${APP.workarea.districtId===d.id?'selected':''}>${esc(d.name || d.id)}</option>`).join('');
+  const bOpts = `<option value="">${esc(t('allBranches'))}</option>` + branches.map(b => `<option value="${esc(b.id)}" ${APP.workarea.branchId===b.id?'selected':''}>${esc(b.name || b.id)}</option>`).join('');
   return `
     <div class="workarea-bar">
       <div class="workarea-bar__icon"><i class="fas fa-sliders-h"></i></div>
-      <div class="workarea-bar__title">
-        <strong>${esc(t('workingArea'))}</strong>
-        <span>${esc(t('workingAreaSub'))}</span>
-      </div>
+      <div class="workarea-bar__title"><strong>${esc(t('workingArea'))}</strong><span>${esc(t('workingAreaSub'))}</span></div>
       <div class="workarea-bar__fields">
-        <div class="workarea-bar__group">
-          <label><i class="fas fa-map-marker-alt"></i>${esc(t('districts'))}</label>
-          <select class="workarea-bar__select" id="waDistrict" ${districtLocked()?'disabled':''}>${dOpts}</select>
-        </div>
-        <div class="workarea-bar__group">
-          <label><i class="fas fa-code-branch"></i>${esc(t('branches'))}</label>
-          <select class="workarea-bar__select" id="waBranch" ${branchLocked()?'disabled':''}>${bOpts}</select>
-        </div>
+        <div class="workarea-bar__group"><label><i class="fas fa-map-marker-alt"></i>${esc(t('districts'))}</label><select class="workarea-bar__select" id="waDistrict" ${districtLocked()?'disabled':''}>${dOpts}</select></div>
+        <div class="workarea-bar__group"><label><i class="fas fa-code-branch"></i>${esc(t('branches'))}</label><select class="workarea-bar__select" id="waBranch" ${branchLocked()?'disabled':''}>${bOpts}</select></div>
       </div>
       <div class="workarea-bar__count"><i class="fas fa-database"></i> ${scopeTransactions().length}</div>
     </div>`;
@@ -1627,69 +1640,24 @@ function renderStats(filtered) {
     const ty = String(tx.type || '').toLowerCase();
     if (ty === 'savings' || ty === 'deposit') dep += num(tx.amount);
     else if (['withdrawal','individual_withdrawal','leaving_withdrawal'].includes(ty)) wd += num(tx.amount);
-    if (ty === 'penalty' && isSavingsPenalty(tx) && isPenaltyPaid(tx) && isPenaltyPaidFromSavings(tx)) {
-      fromSav += num(tx.amount);
-    }
+    if (ty === 'penalty' && isSavingsPenalty(tx) && isPenaltyPaid(tx) && isPenaltyPaidFromSavings(tx)) fromSav += num(tx.amount);
   });
   return `
     <div class="section-title">${esc(t('summaryTitle'))}</div>
     <div class="stats">
-      <div class="stat stat--green">
-        <div class="stat__head">
-          <div class="stat__label">${esc(t('statTotalDeposits'))}</div>
-          <div class="stat__icon"><i class="fas fa-arrow-down"></i></div>
-        </div>
-        <div class="stat__value">${esc(moneyShort(dep))}</div>
-        <div class="stat__hint">${esc(money(dep))}</div>
-      </div>
-      <div class="stat stat--red">
-        <div class="stat__head">
-          <div class="stat__label">${esc(t('statTotalWithdrawals'))}</div>
-          <div class="stat__icon"><i class="fas fa-arrow-up"></i></div>
-        </div>
-        <div class="stat__value">${esc(moneyShort(wd))}</div>
-        <div class="stat__hint">${esc(money(wd))}</div>
-      </div>
-      <div class="stat stat--blue">
-        <div class="stat__head">
-          <div class="stat__label">${esc(t('statNetSavings'))}</div>
-          <div class="stat__icon"><i class="fas fa-piggy-bank"></i></div>
-        </div>
-        <div class="stat__value">${esc(moneyShort(dep - wd))}</div>
-        <div class="stat__hint">${esc(money(dep - wd))}</div>
-      </div>
-      <div class="stat stat--gold">
-        <div class="stat__head">
-          <div class="stat__label">${esc(t('statPenaltiesFromSavings'))}</div>
-          <div class="stat__icon"><i class="fas fa-exclamation-triangle"></i></div>
-        </div>
-        <div class="stat__value">${esc(moneyShort(fromSav))}</div>
-        <div class="stat__hint">${esc(money(fromSav))}</div>
-      </div>
-      <div class="stat stat--violet">
-        <div class="stat__head">
-          <div class="stat__label">${esc(t('statTxCount'))}</div>
-          <div class="stat__icon"><i class="fas fa-list"></i></div>
-        </div>
-        <div class="stat__value">${num(filtered.length).toLocaleString()}</div>
-        <div class="stat__hint">${esc(t('transactionsWord'))}</div>
-      </div>
+      <div class="stat stat--green"><div class="stat__head"><div class="stat__label">${esc(t('statTotalDeposits'))}</div><div class="stat__icon"><i class="fas fa-arrow-down"></i></div></div><div class="stat__value">${esc(moneyShort(dep))}</div><div class="stat__hint">${esc(money(dep))}</div></div>
+      <div class="stat stat--red"><div class="stat__head"><div class="stat__label">${esc(t('statTotalWithdrawals'))}</div><div class="stat__icon"><i class="fas fa-arrow-up"></i></div></div><div class="stat__value">${esc(moneyShort(wd))}</div><div class="stat__hint">${esc(money(wd))}</div></div>
+      <div class="stat stat--blue"><div class="stat__head"><div class="stat__label">${esc(t('statNetSavings'))}</div><div class="stat__icon"><i class="fas fa-piggy-bank"></i></div></div><div class="stat__value">${esc(moneyShort(dep - wd))}</div><div class="stat__hint">${esc(money(dep - wd))}</div></div>
+      <div class="stat stat--gold"><div class="stat__head"><div class="stat__label">${esc(t('statPenaltiesFromSavings'))}</div><div class="stat__icon"><i class="fas fa-exclamation-triangle"></i></div></div><div class="stat__value">${esc(moneyShort(fromSav))}</div><div class="stat__hint">${esc(money(fromSav))}</div></div>
+      <div class="stat stat--violet"><div class="stat__head"><div class="stat__label">${esc(t('statTxCount'))}</div><div class="stat__icon"><i class="fas fa-list"></i></div></div><div class="stat__value">${num(filtered.length).toLocaleString()}</div><div class="stat__hint">${esc(t('transactionsWord'))}</div></div>
     </div>`;
 }
 
 function renderToolbar() {
   return `
-    <div class="card__head">
-      <div>
-        <div class="card__title">${esc(t('tableTitle'))}</div>
-        <div class="card__sub">${esc(t('tableSub'))}</div>
-      </div>
-    </div>
+    <div class="card__head"><div><div class="card__title">${esc(t('tableTitle'))}</div><div class="card__sub">${esc(t('tableSub'))}</div></div></div>
     <div class="toolbar">
-      <div class="toolbar__search">
-        <i class="fas fa-search"></i>
-        <input type="text" id="fSearch" placeholder="${esc(t('searchPlaceholder'))}" value="${esc(APP.filters.search)}" />
-      </div>
+      <div class="toolbar__search"><i class="fas fa-search"></i><input type="text" id="fSearch" placeholder="${esc(t('searchPlaceholder'))}" value="${esc(APP.filters.search)}" /></div>
       <select id="fType">
         <option value="">${esc(t('filterAllTypes'))}</option>
         <option value="deposit" ${APP.filters.type==='deposit'?'selected':''}>${esc(t('typeDeposit'))}</option>
@@ -1707,16 +1675,14 @@ function renderToolbar() {
         <option value="printed" ${APP.filters.print==='printed'?'selected':''}>${esc(t('filterPrinted'))}</option>
         <option value="copy" ${APP.filters.print==='copy'?'selected':''}>${esc(t('filterCopy'))}</option>
       </select>
-      <div class="toolbar__right">
-        <div class="view-toggle">
-          <button data-view="table" class="${APP.viewMode==='table'?'is-active':''}"><i class="fas fa-list"></i></button>
-          <button data-view="cards" class="${APP.viewMode==='cards'?'is-active':''}"><i class="fas fa-th-large"></i></button>
-        </div>
-      </div>
+      <div class="toolbar__right"><div class="view-toggle">
+        <button data-view="table" class="${APP.viewMode==='table'?'is-active':''}"><i class="fas fa-list"></i></button>
+        <button data-view="cards" class="${APP.viewMode==='cards'?'is-active':''}"><i class="fas fa-th-large"></i></button>
+      </div></div>
     </div>`;
 }
 
-function renderTable(slice, total) {
+function renderTable(slice) {
   if (!slice.length) return renderEmpty();
   const rows = slice.map(tx => {
     const c = customerById(tx.customerId || tx.memberId) || {};
@@ -1728,68 +1694,34 @@ function renderTable(slice, total) {
     const statusTag = status === 'pending' ? 'tag--gold' : status === 'rejected' ? 'tag--red' : 'tag--green';
     const statusLbl = status === 'pending' ? t('statusPending') : status === 'rejected' ? t('statusRejected') : t('statusApproved');
     const printed = tx.printed === true;
-    const printTag = printed
-      ? `<span class="tag tag--print-orig">${esc(t('printedOriginal'))}</span>${num(tx.printCount)>1?`<span class="print-count-badge">x${num(tx.printCount)}</span>`:''}`
-      : `<span class="tag tag--gray">${esc(t('notPrinted'))}</span>`;
+    const printTag = printed ? `<span class="tag tag--print-orig">${esc(t('printedOriginal'))}</span>${num(tx.printCount)>1?`<span class="print-count-badge">x${num(tx.printCount)}</span>`:''}` : `<span class="tag tag--gray">${esc(t('notPrinted'))}</span>`;
     return `
       <tr data-id="${esc(tx.id)}">
-        <td>
-          <div class="name">${esc(fmtDate(tx.date))}</div>
-          <div class="muted">${esc(fmtDateTime(tx.createdAt || tx.date))}</div>
-        </td>
-        <td>
-          <div class="cust-cell">
-            <div class="cust-avatar">${c.photoURL?`<img src="${esc(c.photoURL)}" alt="">`:esc(initials(name))}</div>
-            <div>
-              <div class="name">${esc(name)}</div>
-              <div class="muted">${esc(c.customerId || c.id || '')} ${c.phone?'· '+esc(formatPhone(c.phone)):''}</div>
-            </div>
-          </div>
-        </td>
-        <td>
-          <span class="tag ${isDep?'tag--green':'tag--red'}">
-            <i class="fas ${isDep?'fa-arrow-down':'fa-arrow-up'}"></i>
-            ${esc(isDep?t('typeDeposit'):t('typeWithdrawal'))}
-          </span>
-        </td>
+        <td><div class="name">${esc(fmtDate(tx.date))}</div><div class="muted">${esc(fmtDateTime(tx.createdAt || tx.date))}</div></td>
+        <td><div class="cust-cell"><div class="cust-avatar">${c.photoURL?`<img src="${esc(c.photoURL)}" alt="">`:esc(initials(name))}</div><div><div class="name">${esc(name)}</div><div class="muted">${esc(c.customerId || c.id || '')} ${c.phone?'· '+esc(formatPhone(c.phone)):''}</div></div></div></td>
+        <td><span class="tag ${isDep?'tag--green':'tag--red'}"><i class="fas ${isDep?'fa-arrow-down':'fa-arrow-up'}"></i>${esc(isDep?t('typeDeposit'):t('typeWithdrawal'))}</span></td>
         <td class="num">${esc(money(tx.amount))}</td>
         <td class="num">${esc(money(bal))}</td>
         <td>${esc(methodLabel(tx.method || tx.paymentMethod) || '—')}</td>
         <td class="muted">${esc(tx.reference || tx.ref || tx.ttNumber || '—')}</td>
         <td><span class="tag ${statusTag}">${esc(statusLbl)}</span></td>
         <td>${printTag}</td>
-        <td>
-          <div class="row-actions">
-            <button title="${esc(t('rowView'))}" data-act="view" data-id="${esc(tx.id)}"><i class="fas fa-eye"></i></button>
-            ${canApprove() && status === 'pending' ? `
-              <button class="approve" title="${esc(t('approve'))}" data-act="approve" data-id="${esc(tx.id)}"><i class="fas fa-check"></i></button>
-              <button class="danger" title="${esc(t('reject'))}" data-act="reject" data-id="${esc(tx.id)}"><i class="fas fa-times"></i></button>
-            ` : ''}
-            ${canEdit() && status === 'pending' ? `<button title="${esc(t('rowEdit'))}" data-act="edit" data-id="${esc(tx.id)}"><i class="fas fa-pen"></i></button>` : ''}
-            ${canDelete() ? `<button class="danger" title="${esc(t('rowDelete'))}" data-act="delete" data-id="${esc(tx.id)}"><i class="fas fa-trash"></i></button>` : ''}
-            ${canPrint() && status !== 'pending' ? `<button class="print" title="${esc(t('rowPrint'))}" data-act="print" data-id="${esc(tx.id)}"><i class="fas fa-print"></i></button>` : ''}
-          </div>
-        </td>
+        <td><div class="row-actions">
+          <button title="${esc(t('rowView'))}" data-act="view" data-id="${esc(tx.id)}"><i class="fas fa-eye"></i></button>
+          ${canApprove() && status === 'pending' ? `<button class="approve" title="${esc(t('approve'))}" data-act="approve" data-id="${esc(tx.id)}"><i class="fas fa-check"></i></button><button class="danger" title="${esc(t('reject'))}" data-act="reject" data-id="${esc(tx.id)}"><i class="fas fa-times"></i></button>` : ''}
+          ${canEdit() && status === 'pending' ? `<button title="${esc(t('rowEdit'))}" data-act="edit" data-id="${esc(tx.id)}"><i class="fas fa-pen"></i></button>` : ''}
+          ${canDelete() ? `<button class="danger" title="${esc(t('rowDelete'))}" data-act="delete" data-id="${esc(tx.id)}"><i class="fas fa-trash"></i></button>` : ''}
+          ${canPrint() && status !== 'pending' ? `<button class="print" title="${esc(t('rowPrint'))}" data-act="print" data-id="${esc(tx.id)}"><i class="fas fa-print"></i></button>` : ''}
+        </div></td>
       </tr>`;
   }).join('');
   return `
-    <div class="tbl-wrap">
-      <table class="tbl">
-        <thead><tr>
-          <th>${esc(t('colDate'))}</th>
-          <th>${esc(t('colCustomer'))}</th>
-          <th>${esc(t('colType'))}</th>
-          <th class="num">${esc(t('colAmount'))}</th>
-          <th class="num">${esc(t('colBalance'))}</th>
-          <th>${esc(t('colMethod'))}</th>
-          <th>${esc(t('colRef'))}</th>
-          <th>${esc(t('colStatus'))}</th>
-          <th>${esc(t('colPrint'))}</th>
-          <th style="text-align:right">${esc(t('colActions'))}</th>
-        </tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
-    </div>`;
+    <div class="tbl-wrap"><table class="tbl"><thead><tr>
+      <th>${esc(t('colDate'))}</th><th>${esc(t('colCustomer'))}</th><th>${esc(t('colType'))}</th>
+      <th class="num">${esc(t('colAmount'))}</th><th class="num">${esc(t('colBalance'))}</th>
+      <th>${esc(t('colMethod'))}</th><th>${esc(t('colRef'))}</th><th>${esc(t('colStatus'))}</th>
+      <th>${esc(t('colPrint'))}</th><th style="text-align:right">${esc(t('colActions'))}</th>
+    </tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function renderCards(slice) {
@@ -1803,13 +1735,7 @@ function renderCards(slice) {
     return `
       <div class="tx-card ${isDep?'':'tx-card--withdrawal'} ${status==='pending'?'tx-card--pending':''} ${status==='rejected'?'tx-card--rejected':''}">
         <div class="tx-card__status tx-card__status--${esc(status||'approved')}">${esc(status)}</div>
-        <div class="tx-card__head">
-          <div class="tx-card__avatar">${c.photoURL?`<img src="${esc(c.photoURL)}" alt="">`:esc(initials(name))}</div>
-          <div class="tx-card__main">
-            <div class="tx-card__name">${esc(name)}</div>
-            <div class="tx-card__meta">${esc(c.customerId || '')}</div>
-          </div>
-        </div>
+        <div class="tx-card__head"><div class="tx-card__avatar">${c.photoURL?`<img src="${esc(c.photoURL)}" alt="">`:esc(initials(name))}</div><div class="tx-card__main"><div class="tx-card__name">${esc(name)}</div><div class="tx-card__meta">${esc(c.customerId || '')}</div></div></div>
         <div class="tx-card__amount ${isDep?'tx-card__amount--dep':'tx-card__amount--wd'}">${esc(money(tx.amount))}</div>
         <div class="tx-card__row"><span class="k">${esc(t('colDate'))}</span><span class="v">${esc(fmtDate(tx.date))}</span></div>
         <div class="tx-card__row"><span class="k">${esc(t('colMethod'))}</span><span class="v">${esc(methodLabel(tx.method || tx.paymentMethod) || '—')}</span></div>
@@ -1823,20 +1749,16 @@ function renderCards(slice) {
 }
 
 function renderEmpty() {
-  return `<div class="empty"><i class="fas fa-piggy-bank"></i>
-    <div class="empty__title">${esc(t('noTx'))}</div>
-    <div class="empty__text">${esc(t('noTxText'))}</div></div>`;
+  return `<div class="empty"><i class="fas fa-piggy-bank"></i><div class="empty__title">${esc(t('noTx'))}</div><div class="empty__text">${esc(t('noTxText'))}</div></div>`;
 }
 
 function renderPagination(total) {
   const totalPages = Math.max(1, Math.ceil(total / APP.pageSize));
   const from = total === 0 ? 0 : (APP.page - 1) * APP.pageSize + 1;
-  const to   = Math.min(total, APP.page * APP.pageSize);
-  const btn = (n) => `<button data-page="${n}" class="${n===APP.page?'is-current':''}">${n}</button>`;
+  const to = Math.min(total, APP.page * APP.pageSize);
   let pages = '';
-  const start = Math.max(1, APP.page - 2);
-  const end   = Math.min(totalPages, APP.page + 2);
-  for (let i = start; i <= end; i++) pages += btn(i);
+  const start = Math.max(1, APP.page - 2), end = Math.min(totalPages, APP.page + 2);
+  for (let i = start; i <= end; i++) pages += `<button data-page="${i}" class="${i===APP.page?'is-current':''}">${i}</button>`;
   return `
     <div class="pagination">
       <div class="pagination__info">${esc(t('showing'))} ${from}–${to} ${esc(t('of'))} ${total} ${esc(t('transactionsWord'))}</div>
@@ -1860,50 +1782,23 @@ function methodLabel(m) {
   return m || '';
 }
 
-/* Event binders */
-function bindHeaderEvents() {
-  document.getElementById('btnAddTx')?.addEventListener('click', () => openTxModal());
-}
+function bindHeaderEvents() { document.getElementById('btnAddTx')?.addEventListener('click', () => openTxModal()); }
 function bindWorkareaEvents() {
-  document.getElementById('waDistrict')?.addEventListener('change', (e) => {
-    APP.workarea.districtId = e.target.value;
-    APP.workarea.branchId = '';
-    APP.page = 1;
-    renderMain();
-  });
-  document.getElementById('waBranch')?.addEventListener('change', (e) => {
-    APP.workarea.branchId = e.target.value;
-    APP.page = 1;
-    renderMain();
-  });
+  document.getElementById('waDistrict')?.addEventListener('change', (e) => { APP.workarea.districtId = e.target.value; APP.workarea.branchId = ''; APP.page = 1; renderMain(); });
+  document.getElementById('waBranch')?.addEventListener('change', (e) => { APP.workarea.branchId = e.target.value; APP.page = 1; renderMain(); });
 }
 function bindToolbarEvents() {
-  document.getElementById('fSearch')?.addEventListener('input', (e) => {
-    APP.filters.search = e.target.value;
-    APP.page = 1;
-    renderMain();
-    // Restore focus
-    const s = document.getElementById('fSearch');
-    if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
-  });
+  document.getElementById('fSearch')?.addEventListener('input', (e) => { APP.filters.search = e.target.value; APP.page = 1; renderMain(); const s = document.getElementById('fSearch'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } });
   document.getElementById('fType')?.addEventListener('change', (e) => { APP.filters.type = e.target.value; APP.page = 1; renderMain(); });
   document.getElementById('fStatus')?.addEventListener('change', (e) => { APP.filters.status = e.target.value; APP.page = 1; renderMain(); });
   document.getElementById('fPrint')?.addEventListener('change', (e) => { APP.filters.print = e.target.value; APP.page = 1; renderMain(); });
-  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
-    APP.viewMode = b.dataset.view;
-    try { localStorage.setItem('savings-view', APP.viewMode); } catch(e){}
-    renderMain();
-  }));
-  document.querySelectorAll('[data-page]').forEach(b => b.addEventListener('click', () => {
-    const n = Number(b.dataset.page);
-    if (isFinite(n) && n >= 1) { APP.page = n; renderMain(); }
-  }));
+  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { APP.viewMode = b.dataset.view; try { localStorage.setItem('savings-view', APP.viewMode); } catch(e){} renderMain(); }));
+  document.querySelectorAll('[data-page]').forEach(b => b.addEventListener('click', () => { const n = Number(b.dataset.page); if (isFinite(n) && n >= 1) { APP.page = n; renderMain(); } }));
 }
 function bindRowEvents() {
   document.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', (e) => {
     e.stopPropagation();
-    const id = b.dataset.id;
-    const act = b.dataset.act;
+    const id = b.dataset.id, act = b.dataset.act;
     const tx = APP.transactions.find(x => x.id === id);
     if (!tx) return;
     if (act === 'view') viewTransaction(tx);
@@ -1915,32 +1810,25 @@ function bindRowEvents() {
   }));
 }
 
-/* Transaction modal (multi-step) */
-let _txStep = 1;
-let _txDraft = null;
-let _editingTx = null;
+let _txStep = 1, _txDraft = null, _editingTx = null;
 
 function openTxModal(tx) {
   _editingTx = tx || null;
   _txStep = tx ? 2 : 1;
   _txDraft = tx ? {
-    customerId: tx.customerId || tx.memberId || '',
-    customerDocId: tx.customerDocId || '',
-    type: (String(tx.type||'').toLowerCase() === 'withdrawal' || String(tx.type||'').toLowerCase() === 'individual_withdrawal' || String(tx.type||'').toLowerCase() === 'leaving_withdrawal') ? 'withdrawal' : 'deposit',
+    customerId: tx.customerId || tx.memberId || '', customerDocId: tx.customerDocId || '',
+    type: ['withdrawal','individual_withdrawal','leaving_withdrawal'].includes(String(tx.type||'').toLowerCase()) ? 'withdrawal' : 'deposit',
     amount: num(tx.amount),
     date: toDate(tx.date) ? toDate(tx.date).toISOString().slice(0,10) : new Date().toISOString().slice(0,10),
     method: tx.method || tx.paymentMethod || 'cash',
-    reference: tx.reference || tx.ref || '',
-    ttNumber: tx.ttNumber || '',
-    bankCode: tx.bankCode || '',
-    providerCode: tx.providerCode || '',
+    reference: tx.reference || tx.ref || '', ttNumber: tx.ttNumber || '',
+    bankCode: tx.bankCode || '', providerCode: tx.providerCode || '',
     transferDate: tx.transferDate ? (toDate(tx.transferDate)?.toISOString().slice(0,10) || '') : '',
-    receiptDataUrl: tx.receiptDataUrl || '',
-    notes: tx.notes || ''
+    receiptDataUrl: tx.receiptDataUrl || '', notes: tx.notes || ''
   } : {
-    customerId: '', customerDocId: '', type: 'deposit',
-    amount: '', date: new Date().toISOString().slice(0,10),
-    method: 'cash', reference: '', ttNumber: '', bankCode: '', providerCode: '',
+    customerId: '', customerDocId: '', type: 'deposit', amount: '',
+    date: new Date().toISOString().slice(0,10), method: 'cash',
+    reference: '', ttNumber: '', bankCode: '', providerCode: '',
     transferDate: '', receiptDataUrl: '', notes: ''
   };
   renderTxModal();
@@ -1954,24 +1842,15 @@ function renderTxModal() {
   wrap.innerHTML = `
     <div class="modal modal--lg">
       <div class="modal__head">
-        <div>
-          <div class="modal__title">${esc(_editingTx ? t('editTx') : t('newTx'))}</div>
-          <div class="modal__sub">${esc(_editingTx ? t('editTxSub') : t('newTxSub'))}</div>
-        </div>
+        <div><div class="modal__title">${esc(_editingTx ? t('editTx') : t('newTx'))}</div><div class="modal__sub">${esc(_editingTx ? t('editTxSub') : t('newTxSub'))}</div></div>
         <button class="modal__close" data-close><i class="fas fa-times"></i></button>
       </div>
       <div class="steps">
-        <div class="step ${_txStep===1?'is-active':''} ${_txStep>1?'is-done':''}">
-          <div class="step__num">1</div><div class="step__label">${esc(t('stepCustomer'))}</div>
-        </div>
+        <div class="step ${_txStep===1?'is-active':''} ${_txStep>1?'is-done':''}"><div class="step__num">1</div><div class="step__label">${esc(t('stepCustomer'))}</div></div>
         <div class="step__line"></div>
-        <div class="step ${_txStep===2?'is-active':''} ${_txStep>2?'is-done':''}">
-          <div class="step__num">2</div><div class="step__label">${esc(t('stepDetails'))}</div>
-        </div>
+        <div class="step ${_txStep===2?'is-active':''} ${_txStep>2?'is-done':''}"><div class="step__num">2</div><div class="step__label">${esc(t('stepDetails'))}</div></div>
         <div class="step__line"></div>
-        <div class="step ${_txStep===3?'is-active':''}">
-          <div class="step__num">3</div><div class="step__label">${esc(t('stepReview'))}</div>
-        </div>
+        <div class="step ${_txStep===3?'is-active':''}"><div class="step__num">3</div><div class="step__label">${esc(t('stepReview'))}</div></div>
       </div>
       <div class="modal__body" id="txModalBody"></div>
       <div class="modal__foot" id="txModalFoot"></div>
@@ -1979,7 +1858,6 @@ function renderTxModal() {
   document.body.appendChild(wrap);
   wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => wrap.remove()));
   wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove(); });
-
   if (_txStep === 1) renderStepCustomer();
   else if (_txStep === 2) renderStepDetails();
   else renderStepReview();
@@ -1991,31 +1869,19 @@ function renderStepCustomer() {
   const list = scopeCustomers();
   body.innerHTML = `
     <div class="step-header"><span class="step-header__badge">1</span>${esc(t('stepCustomerTitle'))}</div>
-    <div class="field">
-      <label>${esc(t('customerSearch'))}</label>
-      <input type="text" id="custSearch" placeholder="${esc(t('customerSearch'))}" />
-    </div>
+    <div class="field"><label>${esc(t('customerSearch'))}</label><input type="text" id="custSearch" placeholder="${esc(t('customerSearch'))}" /></div>
     <div class="customer-pick" id="custPick">
       ${list.map(c => `
-        <div class="customer-pick__item ${_txDraft.customerId===c.customerId||_txDraft.customerDocId===c.id?'is-on':''}"
-             data-cid="${esc(c.customerId || c.id)}" data-docid="${esc(c.id)}">
+        <div class="customer-pick__item ${_txDraft.customerId===c.customerId||_txDraft.customerDocId===c.id?'is-on':''}" data-cid="${esc(c.customerId || c.id)}" data-docid="${esc(c.id)}">
           <div class="customer-pick__avatar">${c.photoURL?`<img src="${esc(c.photoURL)}" alt="">`:esc(initials(customerName(c)))}</div>
           <div class="customer-pick__main">
             <div class="customer-pick__name">${esc(customerName(c))}</div>
-            <div class="customer-pick__meta">
-              <span>${esc(c.customerId || c.id || '')}</span>
-              ${c.phone?`<span>· ${esc(formatPhone(c.phone))}</span>`:''}
-              <span class="customer-pick__bal">${esc(money(customerBalance(c)))}</span>
-            </div>
+            <div class="customer-pick__meta"><span>${esc(c.customerId || c.id || '')}</span>${c.phone?`<span>· ${esc(formatPhone(c.phone))}</span>`:''}<span class="customer-pick__bal">${esc(money(customerBalance(c)))}</span></div>
           </div>
           <div class="customer-pick__radio"></div>
-        </div>
-      `).join('')}
+        </div>`).join('')}
     </div>`;
-  foot.innerHTML = `
-    <div class="spacer"></div>
-    <button class="btn btn--sm" data-close>${esc(t('cancel'))}</button>
-    <button class="btn btn--sm btn--primary" data-next>${esc(t('next'))}</button>`;
+  foot.innerHTML = `<div class="spacer"></div><button class="btn btn--sm" data-close>${esc(t('cancel'))}</button><button class="btn btn--sm btn--primary" data-next>${esc(t('next'))}</button>`;
   foot.querySelector('[data-close]').addEventListener('click', () => document.getElementById('txModalWrap')?.remove());
   foot.querySelector('[data-next]').addEventListener('click', () => {
     if (!_txDraft.customerId && !_txDraft.customerDocId) { toast(t('chooseCustomer'), 'error'); return; }
@@ -2023,10 +1889,7 @@ function renderStepCustomer() {
   });
   body.querySelector('#custSearch')?.addEventListener('input', (e) => {
     const q = e.target.value.toLowerCase();
-    body.querySelectorAll('.customer-pick__item').forEach(el => {
-      const txt = el.textContent.toLowerCase();
-      el.style.display = txt.includes(q) ? '' : 'none';
-    });
+    body.querySelectorAll('.customer-pick__item').forEach(el => { el.style.display = el.textContent.toLowerCase().includes(q) ? '' : 'none'; });
   });
   body.querySelectorAll('.customer-pick__item').forEach(el => el.addEventListener('click', () => {
     body.querySelectorAll('.customer-pick__item').forEach(x => x.classList.remove('is-on'));
@@ -2046,64 +1909,24 @@ function renderStepDetails() {
   body.innerHTML = `
     <div class="step-header"><span class="step-header__badge">2</span>${esc(t('stepDetailsTitle'))}</div>
     <div class="type-picker">
-      <button class="type-btn ${isDep?'is-on deposit':''}" data-type="deposit">
-        <div class="type-btn__icon"><i class="fas fa-arrow-down"></i></div>
-        <div class="type-btn__main">
-          <div class="type-btn__title">${esc(t('typeDeposit'))}</div>
-          <div class="type-btn__desc">${esc(t('typeDepositDesc'))}</div>
-        </div>
-      </button>
-      <button class="type-btn ${!isDep?'is-on withdrawal':''}" data-type="withdrawal">
-        <div class="type-btn__icon"><i class="fas fa-arrow-up"></i></div>
-        <div class="type-btn__main">
-          <div class="type-btn__title">${esc(t('typeWithdrawal'))}</div>
-          <div class="type-btn__desc">${esc(t('typeWithdrawalDesc'))}</div>
-        </div>
-      </button>
+      <button class="type-btn ${isDep?'is-on deposit':''}" data-type="deposit"><div class="type-btn__icon"><i class="fas fa-arrow-down"></i></div><div class="type-btn__main"><div class="type-btn__title">${esc(t('typeDeposit'))}</div><div class="type-btn__desc">${esc(t('typeDepositDesc'))}</div></div></button>
+      <button class="type-btn ${!isDep?'is-on withdrawal':''}" data-type="withdrawal"><div class="type-btn__icon"><i class="fas fa-arrow-up"></i></div><div class="type-btn__main"><div class="type-btn__title">${esc(t('typeWithdrawal'))}</div><div class="type-btn__desc">${esc(t('typeWithdrawalDesc'))}</div></div></button>
     </div>
-    <div class="field">
-      <label class="field__required">${esc(t('amountLabel'))}</label>
-      <input type="number" id="txAmount" class="amount-input" min="0" step="0.01" value="${esc(_txDraft.amount)}" placeholder="0.00" />
-      <div class="field__hint">${esc(t('amountHint'))}</div>
-      <div class="field__error" id="amountErr"></div>
-    </div>
-    <div class="balance-preview">
-      <div class="balance-preview__icon"><i class="fas fa-wallet"></i></div>
-      <div class="balance-preview__main">
-        <div class="balance-preview__label">${esc(t('newBalancePreview'))}</div>
-        <div class="balance-preview__value ${!isDep?'balance-preview__value--withdraw':''}" id="newBalPreview">${esc(money(newBal))}</div>
-        <div class="balance-preview__hint">${esc(t('customerBalance'))}: ${esc(money(bal))}</div>
-      </div>
-    </div>
+    <div class="field"><label class="field__required">${esc(t('amountLabel'))}</label><input type="number" id="txAmount" class="amount-input" min="0" step="0.01" value="${esc(_txDraft.amount)}" placeholder="0.00" /><div class="field__hint">${esc(t('amountHint'))}</div><div class="field__error" id="amountErr"></div></div>
+    <div class="balance-preview"><div class="balance-preview__icon"><i class="fas fa-wallet"></i></div><div class="balance-preview__main"><div class="balance-preview__label">${esc(t('newBalancePreview'))}</div><div class="balance-preview__value ${!isDep?'balance-preview__value--withdraw':''}" id="newBalPreview">${esc(money(newBal))}</div><div class="balance-preview__hint">${esc(t('customerBalance'))}: ${esc(money(bal))}</div></div></div>
     <div class="field-row">
-      <div class="field">
-        <label>${esc(t('dateLabel'))}</label>
-        <input type="date" id="txDate" value="${esc(_txDraft.date)}" />
-      </div>
-      <div class="field">
-        <label>${esc(t('methodLabel'))}</label>
-        <select id="txMethod">
-          <option value="cash" ${_txDraft.method==='cash'?'selected':''}>${esc(t('methodCash'))}</option>
-          <option value="bank" ${_txDraft.method==='bank'?'selected':''}>${esc(t('methodBank'))}</option>
-          <option value="mobile" ${_txDraft.method==='mobile'?'selected':''}>${esc(t('methodMobile'))}</option>
-          <option value="cheque" ${_txDraft.method==='cheque'?'selected':''}>${esc(t('methodCheque'))}</option>
-        </select>
-      </div>
+      <div class="field"><label>${esc(t('dateLabel'))}</label><input type="date" id="txDate" value="${esc(_txDraft.date)}" /></div>
+      <div class="field"><label>${esc(t('methodLabel'))}</label><select id="txMethod">
+        <option value="cash" ${_txDraft.method==='cash'?'selected':''}>${esc(t('methodCash'))}</option>
+        <option value="bank" ${_txDraft.method==='bank'?'selected':''}>${esc(t('methodBank'))}</option>
+        <option value="mobile" ${_txDraft.method==='mobile'?'selected':''}>${esc(t('methodMobile'))}</option>
+        <option value="cheque" ${_txDraft.method==='cheque'?'selected':''}>${esc(t('methodCheque'))}</option>
+      </select></div>
     </div>
     <div id="payDetails"></div>
-    <div class="field">
-      <label>${esc(t('refLabel'))}</label>
-      <input type="text" id="txRef" value="${esc(_txDraft.reference)}" placeholder="${esc(t('refHint'))}" />
-    </div>
-    <div class="field">
-      <label>${esc(t('notesLabel'))}</label>
-      <textarea id="txNotes" placeholder="${esc(t('notesPlaceholder'))}">${esc(_txDraft.notes)}</textarea>
-    </div>`;
-  foot.innerHTML = `
-    <button class="btn btn--sm" data-back>${esc(t('back'))}</button>
-    <div class="spacer"></div>
-    <button class="btn btn--sm" data-close>${esc(t('cancel'))}</button>
-    <button class="btn btn--sm btn--primary" data-next>${esc(t('next'))}</button>`;
+    <div class="field"><label>${esc(t('refLabel'))}</label><input type="text" id="txRef" value="${esc(_txDraft.reference)}" placeholder="${esc(t('refHint'))}" /></div>
+    <div class="field"><label>${esc(t('notesLabel'))}</label><textarea id="txNotes" placeholder="${esc(t('notesPlaceholder'))}">${esc(_txDraft.notes)}</textarea></div>`;
+  foot.innerHTML = `<button class="btn btn--sm" data-back>${esc(t('back'))}</button><div class="spacer"></div><button class="btn btn--sm" data-close>${esc(t('cancel'))}</button><button class="btn btn--sm btn--primary" data-next>${esc(t('next'))}</button>`;
   foot.querySelector('[data-back]').addEventListener('click', () => { _txStep = 1; renderTxModal(); });
   foot.querySelector('[data-close]').addEventListener('click', () => document.getElementById('txModalWrap')?.remove());
   foot.querySelector('[data-next]').addEventListener('click', () => {
@@ -2117,20 +1940,11 @@ function renderStepDetails() {
     _txDraft.method = document.getElementById('txMethod')?.value || 'cash';
     _txDraft.reference = document.getElementById('txRef')?.value || '';
     _txDraft.notes = document.getElementById('txNotes')?.value || '';
-    if (_txDraft.method === 'bank') {
-      _txDraft.bankCode = document.getElementById('txBank')?.value || '';
-      _txDraft.ttNumber = document.getElementById('txTT')?.value || '';
-      _txDraft.transferDate = document.getElementById('txTransferDate')?.value || '';
-    } else if (_txDraft.method === 'mobile') {
-      _txDraft.providerCode = document.getElementById('txProvider')?.value || '';
-      _txDraft.ttNumber = document.getElementById('txTT')?.value || '';
-    }
+    if (_txDraft.method === 'bank') { _txDraft.bankCode = document.getElementById('txBank')?.value || ''; _txDraft.ttNumber = document.getElementById('txTT')?.value || ''; _txDraft.transferDate = document.getElementById('txTransferDate')?.value || ''; }
+    else if (_txDraft.method === 'mobile') { _txDraft.providerCode = document.getElementById('txProvider')?.value || ''; _txDraft.ttNumber = document.getElementById('txTT')?.value || ''; }
     _txStep = 3; renderTxModal();
   });
-  body.querySelectorAll('[data-type]').forEach(b => b.addEventListener('click', () => {
-    _txDraft.type = b.dataset.type;
-    renderStepDetails();
-  }));
+  body.querySelectorAll('[data-type]').forEach(b => b.addEventListener('click', () => { _txDraft.type = b.dataset.type; renderStepDetails(); }));
   body.querySelector('#txAmount')?.addEventListener('input', () => {
     const v = num(document.getElementById('txAmount').value);
     const nb = isDep ? bal + v : bal - v;
@@ -2149,42 +1963,19 @@ function renderPayDetails() {
       <div class="pay-section pay-section--bank">
         <div class="pay-section__title"><i class="fas fa-university"></i>${esc(t('bankTransferSection'))}</div>
         <div class="field-row">
-          <div class="field">
-            <label class="field__required">${esc(t('bankName'))}</label>
-            <select id="txBank">
-              <option value="">${esc(t('chooseBank'))}</option>
-              ${BANKS.map(b => `<option value="${esc(b.code)}" ${_txDraft.bankCode===b.code?'selected':''}>${esc(b.name)}</option>`).join('')}
-            </select>
-          </div>
-          <div class="field">
-            <label class="field__required">${esc(t('transferDate'))}</label>
-            <input type="date" id="txTransferDate" value="${esc(_txDraft.transferDate || _txDraft.date)}" />
-          </div>
+          <div class="field"><label class="field__required">${esc(t('bankName'))}</label><select id="txBank"><option value="">${esc(t('chooseBank'))}</option>${BANKS.map(b => `<option value="${esc(b.code)}" ${_txDraft.bankCode===b.code?'selected':''}>${esc(b.name)}</option>`).join('')}</select></div>
+          <div class="field"><label class="field__required">${esc(t('transferDate'))}</label><input type="date" id="txTransferDate" value="${esc(_txDraft.transferDate || _txDraft.date)}" /></div>
         </div>
-        <div class="field">
-          <label class="field__required">${esc(t('ttNumber'))}</label>
-          <input type="text" id="txTT" class="code-input" value="${esc(_txDraft.ttNumber)}" placeholder="${esc(t('ttHint'))}" />
-        </div>
+        <div class="field"><label class="field__required">${esc(t('ttNumber'))}</label><input type="text" id="txTT" class="code-input" value="${esc(_txDraft.ttNumber)}" placeholder="${esc(t('ttHint'))}" /></div>
       </div>`;
   } else if (_txDraft.method === 'mobile') {
     host.innerHTML = `
       <div class="pay-section pay-section--mobile">
         <div class="pay-section__title"><i class="fas fa-mobile-alt"></i>${esc(t('mobileTransferSection'))}</div>
-        <div class="field">
-          <label class="field__required">${esc(t('mobileProvider'))}</label>
-          <select id="txProvider">
-            <option value="">${esc(t('chooseProvider'))}</option>
-            ${MOBILE_PROVIDERS.map(m => `<option value="${esc(m.code)}" ${_txDraft.providerCode===m.code?'selected':''}>${esc(m.name)}</option>`).join('')}
-          </select>
-        </div>
-        <div class="field">
-          <label>${esc(t('ttNumber'))}</label>
-          <input type="text" id="txTT" class="code-input" value="${esc(_txDraft.ttNumber)}" />
-        </div>
+        <div class="field"><label class="field__required">${esc(t('mobileProvider'))}</label><select id="txProvider"><option value="">${esc(t('chooseProvider'))}</option>${MOBILE_PROVIDERS.map(m => `<option value="${esc(m.code)}" ${_txDraft.providerCode===m.code?'selected':''}>${esc(m.name)}</option>`).join('')}</select></div>
+        <div class="field"><label>${esc(t('ttNumber'))}</label><input type="text" id="txTT" class="code-input" value="${esc(_txDraft.ttNumber)}" /></div>
       </div>`;
-  } else {
-    host.innerHTML = '';
-  }
+  } else host.innerHTML = '';
 }
 
 function renderStepReview() {
@@ -2202,18 +1993,12 @@ function renderStepReview() {
       <div class="review__row"><div class="review__k">${esc(t('reviewAmount'))}</div><div class="review__v" style="font-family:ui-monospace,monospace;font-weight:800;">${esc(money(_txDraft.amount))}</div></div>
       <div class="review__row"><div class="review__k">${esc(t('reviewDate'))}</div><div class="review__v">${esc(_txDraft.date)}</div></div>
       <div class="review__row"><div class="review__k">${esc(t('reviewMethod'))}</div><div class="review__v">${esc(methodLabel(_txDraft.method))}</div></div>
-      ${_txDraft.method==='bank' ? `<div class="review__row"><div class="review__k">${esc(t('bank'))}</div><div class="review__v">${esc(bankLabel(_txDraft.bankCode))}</div></div>
-        <div class="review__row"><div class="review__k">${esc(t('ttNumber'))}</div><div class="review__v">${esc(_txDraft.ttNumber || '—')}</div></div>` : ''}
-      ${_txDraft.method==='mobile' ? `<div class="review__row"><div class="review__k">${esc(t('provider'))}</div><div class="review__v">${esc(mobileProviderLabel(_txDraft.providerCode))}</div></div>
-        <div class="review__row"><div class="review__k">${esc(t('ttNumber'))}</div><div class="review__v">${esc(_txDraft.ttNumber || '—')}</div></div>` : ''}
+      ${_txDraft.method==='bank' ? `<div class="review__row"><div class="review__k">${esc(t('bank'))}</div><div class="review__v">${esc(bankLabel(_txDraft.bankCode))}</div></div><div class="review__row"><div class="review__k">${esc(t('ttNumber'))}</div><div class="review__v">${esc(_txDraft.ttNumber || '—')}</div></div>` : ''}
+      ${_txDraft.method==='mobile' ? `<div class="review__row"><div class="review__k">${esc(t('provider'))}</div><div class="review__v">${esc(mobileProviderLabel(_txDraft.providerCode))}</div></div><div class="review__row"><div class="review__k">${esc(t('ttNumber'))}</div><div class="review__v">${esc(_txDraft.ttNumber || '—')}</div></div>` : ''}
       <div class="review__row"><div class="review__k">${esc(t('reviewRef'))}</div><div class="review__v">${esc(_txDraft.reference || '—')}</div></div>
       ${_txDraft.notes ? `<div class="review__row"><div class="review__k">${esc(t('reviewNotes'))}</div><div class="review__v">${esc(_txDraft.notes)}</div></div>` : ''}
     </div>`;
-  foot.innerHTML = `
-    <button class="btn btn--sm" data-back>${esc(t('back'))}</button>
-    <div class="spacer"></div>
-    <button class="btn btn--sm" data-close>${esc(t('cancel'))}</button>
-    <button class="btn btn--sm btn--primary" data-save><i class="fas fa-save"></i>${esc(_editingTx ? t('update') : t('create'))}</button>`;
+  foot.innerHTML = `<button class="btn btn--sm" data-back>${esc(t('back'))}</button><div class="spacer"></div><button class="btn btn--sm" data-close>${esc(t('cancel'))}</button><button class="btn btn--sm btn--primary" data-save><i class="fas fa-save"></i>${esc(_editingTx ? t('update') : t('create'))}</button>`;
   foot.querySelector('[data-back]').addEventListener('click', () => { _txStep = 2; renderTxModal(); });
   foot.querySelector('[data-close]').addEventListener('click', () => document.getElementById('txModalWrap')?.remove());
   foot.querySelector('[data-save]').addEventListener('click', () => saveTransaction());
@@ -2225,45 +2010,26 @@ async function saveTransaction() {
   try {
     const c = customerById(_txDraft.customerId) || APP.customers.find(x => x.id === _txDraft.customerDocId);
     if (!c) throw new Error('Customer not found');
-
-    // Check if customer is blocked by an outstanding savings penalty
     if (_txDraft.type === 'deposit' && !_editingTx) {
       const pens = await getMemberPenaltiesWithDetails(c.customerId || c.id, 'savings');
-      if (pens.savingsTotal > 0 && enforceSavingsArrears) {
-        toast(`${t('savingsBlockedText')} ${money(pens.savingsTotal)}. ${t('payFirst')}`, 'warning');
-        // Still allow saving as pending — matches existing behavior
-      }
+      if (pens.savingsTotal > 0 && enforceSavingsArrears) toast(`${t('savingsBlockedText')} ${money(pens.savingsTotal)}. ${t('payFirst')}`, 'warning');
     }
-
     const payload = {
-      customerId: c.customerId || c.id,
-      memberId: c.customerId || c.id,
-      customerDocId: c.id,
+      customerId: c.customerId || c.id, memberId: c.customerId || c.id, customerDocId: c.id,
       customerName: customerName(c),
       type: _txDraft.type === 'deposit' ? 'savings' : 'withdrawal',
-      amount: round2(_txDraft.amount),
-      date: _txDraft.date,
-      method: _txDraft.method,
-      paymentMethod: _txDraft.method,
-      reference: _txDraft.reference || null,
-      ttNumber: _txDraft.ttNumber || null,
-      bankCode: _txDraft.bankCode || null,
-      providerCode: _txDraft.providerCode || null,
-      transferDate: _txDraft.transferDate || null,
-      notes: _txDraft.notes || null,
-      districtId: c.districtId || null,
-      districtName: c.districtName || null,
-      branchId: c.branchId || null,
-      branchName: c.branchName || null,
-      recordedBy: APP.profile.id,
-      recordedByName: APP.profile.fullName || APP.profile.name || '',
+      amount: round2(_txDraft.amount), date: _txDraft.date,
+      method: _txDraft.method, paymentMethod: _txDraft.method,
+      reference: _txDraft.reference || null, ttNumber: _txDraft.ttNumber || null,
+      bankCode: _txDraft.bankCode || null, providerCode: _txDraft.providerCode || null,
+      transferDate: _txDraft.transferDate || null, notes: _txDraft.notes || null,
+      districtId: c.districtId || null, districtName: c.districtName || null,
+      branchId: c.branchId || null, branchName: c.branchName || null,
+      recordedBy: APP.profile.id, recordedByName: APP.profile.fullName || APP.profile.name || '',
       updatedAt: serverTimestamp()
     };
-
-    if (_editingTx) {
-      await updateDoc(doc(db, 'transactions', _editingTx.id), payload);
-      toast(t('savedOk'), 'success');
-    } else {
+    if (_editingTx) { await updateDoc(doc(db, 'transactions', _editingTx.id), payload); toast(t('savedOk'), 'success'); }
+    else {
       payload.status = 'pending';
       payload.createdAt = serverTimestamp();
       await setDoc(doc(collection(db, 'transactions')), payload);
@@ -2273,9 +2039,7 @@ async function saveTransaction() {
   } catch (e) {
     console.error('[save]', e);
     toast(t('errorSave') + (e.message || ''), 'error');
-  } finally {
-    if (btn) { btn.disabled = false; }
-  }
+  } finally { if (btn) btn.disabled = false; }
 }
 
 async function approveTransaction(tx) {
@@ -2283,19 +2047,13 @@ async function approveTransaction(tx) {
   try {
     await updateDoc(doc(db, 'transactions', tx.id), {
       status: 'approved',
-      approvedBy: APP.profile.id,
-      approvedByName: APP.profile.fullName || APP.profile.name || '',
+      approvedBy: APP.profile.id, approvedByName: APP.profile.fullName || APP.profile.name || '',
       approvedAt: serverTimestamp()
     });
     toast(t('approvedOk'), 'success');
-    // Generate savings penalty after approval (only for approved deposits)
     const ty = String(tx.type || '').toLowerCase();
-    if (ty === 'savings' || ty === 'deposit') {
-      try { await checkAndCreateSavingsPenalty(tx.customerId || tx.memberId, tx.customerDocId); } catch(e){}
-    }
-  } catch (e) {
-    toast(t('errorSave') + (e.message || ''), 'error');
-  }
+    if (ty === 'savings' || ty === 'deposit') { try { await checkAndCreateSavingsPenalty(tx.customerId || tx.memberId, tx.customerDocId); } catch(e){} }
+  } catch (e) { toast(t('errorSave') + (e.message || ''), 'error'); }
 }
 
 async function rejectTransaction(tx) {
@@ -2303,14 +2061,11 @@ async function rejectTransaction(tx) {
   try {
     await updateDoc(doc(db, 'transactions', tx.id), {
       status: 'rejected',
-      rejectedBy: APP.profile.id,
-      rejectedByName: APP.profile.fullName || APP.profile.name || '',
+      rejectedBy: APP.profile.id, rejectedByName: APP.profile.fullName || APP.profile.name || '',
       rejectedAt: serverTimestamp()
     });
     toast(t('rejectedOk'), 'success');
-  } catch (e) {
-    toast(t('errorSave') + (e.message || ''), 'error');
-  }
+  } catch (e) { toast(t('errorSave') + (e.message || ''), 'error'); }
 }
 
 async function deleteTransaction(tx) {
@@ -2319,29 +2074,14 @@ async function deleteTransaction(tx) {
   wrap.className = 'modal-backdrop';
   wrap.innerHTML = `
     <div class="modal" style="max-width:440px;">
-      <div class="modal__head">
-        <div>
-          <div class="modal__title">${esc(t('deleteTitle'))}</div>
-          <div class="modal__sub">${esc(t('deleteText'))}</div>
-        </div>
-        <button class="modal__close" data-close><i class="fas fa-times"></i></button>
-      </div>
-      <div class="modal__foot">
-        <div class="spacer"></div>
-        <button class="btn btn--sm" data-close>${esc(t('cancel'))}</button>
-        <button class="btn btn--sm btn--danger" data-confirm><i class="fas fa-trash"></i>${esc(t('confirm'))}</button>
-      </div>
+      <div class="modal__head"><div><div class="modal__title">${esc(t('deleteTitle'))}</div><div class="modal__sub">${esc(t('deleteText'))}</div></div><button class="modal__close" data-close><i class="fas fa-times"></i></button></div>
+      <div class="modal__foot"><div class="spacer"></div><button class="btn btn--sm" data-close>${esc(t('cancel'))}</button><button class="btn btn--sm btn--danger" data-confirm><i class="fas fa-trash"></i>${esc(t('confirm'))}</button></div>
     </div>`;
   document.body.appendChild(wrap);
   wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => wrap.remove()));
   wrap.querySelector('[data-confirm]').addEventListener('click', async () => {
-    try {
-      await deleteDoc(doc(db, 'transactions', tx.id));
-      toast(t('deletedOk'), 'success');
-      wrap.remove();
-    } catch (e) {
-      toast(t('errorDelete') + (e.message || ''), 'error');
-    }
+    try { await deleteDoc(doc(db, 'transactions', tx.id)); toast(t('deletedOk'), 'success'); wrap.remove(); }
+    catch (e) { toast(t('errorDelete') + (e.message || ''), 'error'); }
   });
 }
 
@@ -2351,7 +2091,7 @@ function viewTransaction(tx) {
   wrap.className = 'modal-backdrop';
   const rows = [
     [t('reviewCustomer'), `${customerName(c)} (${c.customerId || ''})`],
-    [t('reviewType'), String(tx.type||'').toLowerCase()==='savings'||String(tx.type||'').toLowerCase()==='deposit' ? t('typeDeposit') : t('typeWithdrawal')],
+    [t('reviewType'), ['savings','deposit'].includes(String(tx.type||'').toLowerCase()) ? t('typeDeposit') : t('typeWithdrawal')],
     [t('reviewAmount'), money(tx.amount)],
     [t('reviewDate'), fmtDate(tx.date)],
     [t('reviewMethod'), methodLabel(tx.method || tx.paymentMethod)],
@@ -2364,25 +2104,13 @@ function viewTransaction(tx) {
   ];
   wrap.innerHTML = `
     <div class="modal">
-      <div class="modal__head">
-        <div>
-          <div class="modal__title">${esc(t('viewTitle'))}</div>
-          <div class="modal__sub">${esc(fmtDateTime(tx.date))}</div>
-        </div>
-        <button class="modal__close" data-close><i class="fas fa-times"></i></button>
-      </div>
+      <div class="modal__head"><div><div class="modal__title">${esc(t('viewTitle'))}</div><div class="modal__sub">${esc(fmtDateTime(tx.date))}</div></div><button class="modal__close" data-close><i class="fas fa-times"></i></button></div>
       <div class="modal__body">
         ${c.photoURL ? `<div style="text-align:center;margin-bottom:16px;"><img src="${esc(c.photoURL)}" class="receipt-thumb" alt=""></div>` : ''}
-        <div class="review">
-          ${rows.map(([k,v]) => `<div class="review__row"><div class="review__k">${esc(k)}</div><div class="review__v">${esc(v)}</div></div>`).join('')}
-        </div>
+        <div class="review">${rows.map(([k,v]) => `<div class="review__row"><div class="review__k">${esc(k)}</div><div class="review__v">${esc(v)}</div></div>`).join('')}</div>
         ${tx.receiptDataUrl ? `<div style="margin-top:16px;"><div class="review__k" style="margin-bottom:8px;">${esc(t('receipt'))}</div><img src="${esc(tx.receiptDataUrl)}" class="receipt-thumb" alt=""></div>` : ''}
       </div>
-      <div class="modal__foot">
-        <div class="spacer"></div>
-        ${canPrint() && String(tx.status||'').toLowerCase() !== 'pending' ? `<button class="btn btn--sm btn--primary" data-print><i class="fas fa-print"></i>${esc(t('printSlip'))}</button>` : ''}
-        <button class="btn btn--sm" data-close>${esc(t('close'))}</button>
-      </div>
+      <div class="modal__foot"><div class="spacer"></div>${canPrint() && String(tx.status||'').toLowerCase() !== 'pending' ? `<button class="btn btn--sm btn--primary" data-print><i class="fas fa-print"></i>${esc(t('printSlip'))}</button>` : ''}<button class="btn btn--sm" data-close>${esc(t('close'))}</button></div>
     </div>`;
   document.body.appendChild(wrap);
   wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => wrap.remove()));
@@ -2390,7 +2118,6 @@ function viewTransaction(tx) {
   wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove(); });
 }
 
-/* Slip printing */
 function amountInWords(n) {
   n = Math.floor(num(n));
   if (n === 0) return 'Zero';
@@ -2416,10 +2143,7 @@ function buildSlipHTML(tx, printMeta) {
     <div class="slip">
       <div class="slip__head">
         <div class="slip__logo">${LOGO_HTML}</div>
-        <div class="slip__brand">
-          <div class="slip__sacco-name">${esc(APP.saccoName)}</div>
-          <div class="slip__sacco-sub">${esc(t('brandSub'))}</div>
-        </div>
+        <div class="slip__brand"><div class="slip__sacco-name">${esc(APP.saccoName)}</div><div class="slip__sacco-sub">${esc(t('brandSub'))}</div></div>
         <div class="slip__doc">
           <div class="slip__doc-title">${esc(isDep ? t('docTitle') : t('docTitleWithdrawal'))}</div>
           <div class="slip__doc-no">${esc(tx.reference || tx.ttNumber || tx.id || '').slice(0,24)}</div>
@@ -2428,18 +2152,9 @@ function buildSlipHTML(tx, printMeta) {
       </div>
       <div class="slip__body">
         <div>
-          <div class="slip__amount ${isDep?'deposit':'withdrawal'}">
-            <div class="slip__amount-type">${esc(isDep ? t('typeDeposit') : t('typeWithdrawal'))}</div>
-            <div class="slip__amount-value">${esc(money(tx.amount))}</div>
-          </div>
+          <div class="slip__amount ${isDep?'deposit':'withdrawal'}"><div class="slip__amount-type">${esc(isDep ? t('typeDeposit') : t('typeWithdrawal'))}</div><div class="slip__amount-value">${esc(money(tx.amount))}</div></div>
           <div class="slip__amount-words">${esc(t('amountInWords'))}: ${esc(amountInWords(tx.amount))} ${esc(APP.currency)}</div>
-          <div class="slip__customer">
-            <div class="slip__cust-photo">${c.photoURL?`<img src="${esc(c.photoURL)}" alt="">`:esc(initials(customerName(c)))}</div>
-            <div>
-              <div class="slip__cust-name">${esc(customerName(c))}</div>
-              <div class="slip__cust-id">${esc(c.customerId || c.id || '')} ${c.phone?'· '+esc(formatPhone(c.phone)):''}</div>
-            </div>
-          </div>
+          <div class="slip__customer"><div class="slip__cust-photo">${c.photoURL?`<img src="${esc(c.photoURL)}" alt="">`:esc(initials(customerName(c)))}</div><div><div class="slip__cust-name">${esc(customerName(c))}</div><div class="slip__cust-id">${esc(c.customerId || c.id || '')} ${c.phone?'· '+esc(formatPhone(c.phone)):''}</div></div></div>
           <table class="slip__table">
             <tr><th>${esc(t('colDate'))}</th><td class="mono">${esc(fmtDate(tx.date))}</td></tr>
             <tr><th>${esc(t('colMethod'))}</th><td>${esc(methodLabel(tx.method || tx.paymentMethod))}</td></tr>
@@ -2460,12 +2175,7 @@ function buildSlipHTML(tx, printMeta) {
           </table>
         </div>
       </div>
-      <div class="slip__sign">
-        <div class="slip__sign-box">
-          <div class="slip__sign-line"></div>
-          <div class="slip__sign-label">${esc(t('cashierSign'))}</div>
-        </div>
-      </div>
+      <div class="slip__sign"><div class="slip__sign-box"><div class="slip__sign-line"></div><div class="slip__sign-label">${esc(t('cashierSign'))}</div></div></div>
       <div class="slip__footer">
         <div class="slip__slogan">${esc(APP.saccoName)} — ${esc(t('brandSub'))}</div>
         <div class="slip__footer-meta">${esc(t('printNo'))}: ${esc(tx.id || '')} · ${esc(t('printedOn'))}: ${esc(fmtDateTime(new Date()))}</div>
@@ -2477,11 +2187,7 @@ async function showSlip(tx) {
   if (!canPrint()) { toast(t('noPermission'), 'error'); return; }
   const existingCount = num(tx.printCount) || 0;
   const isReprint = tx.printed === true || existingCount > 0;
-  const printMeta = {
-    copy: isReprint,
-    copyIndex: existingCount + 1,
-    total: existingCount + 1
-  };
+  const printMeta = { copy: isReprint, copyIndex: existingCount + 1, total: existingCount + 1 };
   const wrap = document.createElement('div');
   wrap.className = 'slip-overlay';
   wrap.innerHTML = `
@@ -2499,11 +2205,9 @@ async function showSlip(tx) {
     host.innerHTML = buildSlipHTML(tx, printMeta);
     try {
       await updateDoc(doc(db, 'transactions', tx.id), {
-        printed: true,
-        printCount: printMeta.copyIndex,
+        printed: true, printCount: printMeta.copyIndex,
         lastPrintedAt: serverTimestamp(),
-        lastPrintedBy: APP.profile.id,
-        lastPrintedByName: APP.profile.fullName || APP.profile.name || ''
+        lastPrintedBy: APP.profile.id, lastPrintedByName: APP.profile.fullName || APP.profile.name || ''
       });
     } catch (e) { toast(t('printError'), 'error'); }
     window.print();
@@ -2511,7 +2215,6 @@ async function showSlip(tx) {
   });
 }
 
-/* Boot */
 function bindBootAuth() {
   onAuthStateChanged(auth, async (user) => {
     if (!user) { window.location.replace(LOGIN_URL); return; }
@@ -2523,91 +2226,44 @@ function bindBootAuth() {
 async function loadProfile() {
   const cached = readCachedProfile();
   if (cached && cached.uid === APP.user.uid) {
-    APP.profile = {
-      id: cached.uid, role: cached.role, email: cached.email,
-      fullName: cached.name, photoURL: cached.photoURL,
-      districtId: cached.districtId, districtName: cached.districtName,
-      branchId: cached.branchId, branchName: cached.branchName,
-      customerId: cached.customerId, customerCode: cached.customerCode
-    };
+    APP.profile = { id: cached.uid, role: cached.role, email: cached.email, fullName: cached.name, photoURL: cached.photoURL, districtId: cached.districtId, districtName: cached.districtName, branchId: cached.branchId, branchName: cached.branchName, customerId: cached.customerId, customerCode: cached.customerCode };
   }
   try {
     const snap = await getDoc(doc(db, 'users', APP.user.uid));
     if (snap.exists()) {
       const d = snap.data();
       APP.profile = {
-        id: APP.user.uid,
-        role: d.role || 'viewer',
-        email: d.email || APP.user.email || '',
+        id: APP.user.uid, role: d.role || 'viewer', email: d.email || APP.user.email || '',
         fullName: d.fullName || d.name || APP.user.displayName || 'User',
         photoURL: d.photoURL || APP.user.photoURL || null,
-        districtId: d.districtId || '',
-        districtName: d.districtName || '',
-        branchId: d.branchId || '',
-        branchName: d.branchName || '',
-        customerId: d.customerId || '',
-        customerCode: d.customerCode || ''
+        districtId: d.districtId || '', districtName: d.districtName || '',
+        branchId: d.branchId || '', branchName: d.branchName || '',
+        customerId: d.customerId || '', customerCode: d.customerCode || ''
       };
       writeCachedProfile();
     } else if (!APP.profile) {
-      APP.profile = {
-        id: APP.user.uid, role: 'viewer', email: APP.user.email || '',
-        fullName: APP.user.displayName || 'User', photoURL: APP.user.photoURL || null
-      };
+      APP.profile = { id: APP.user.uid, role: 'viewer', email: APP.user.email || '', fullName: APP.user.displayName || 'User', photoURL: APP.user.photoURL || null };
     }
   } catch (e) {
-    if (!APP.profile) {
-      APP.profile = {
-        id: APP.user.uid, role: 'viewer', email: APP.user.email || '',
-        fullName: APP.user.displayName || 'User', photoURL: APP.user.photoURL || null
-      };
-    }
+    if (!APP.profile) APP.profile = { id: APP.user.uid, role: 'viewer', email: APP.user.email || '', fullName: APP.user.displayName || 'User', photoURL: APP.user.photoURL || null };
   }
 }
 
 async function subscribeData() {
-  // Settings
-  APP.unsubs.push(onSnapshot(doc(db, 'settings', 'system'), (snap) => {
-    applySettingsSnapshot(snap);
-    if (_bootDone) renderMain();
-  }, (e) => console.warn('[settings]', e)));
-
-  // Districts
-  APP.unsubs.push(onSnapshot(collection(db, 'districts'), (snap) => {
-    APP.districts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-  }, (e) => console.warn('[districts]', e)));
-
-  // Branches
-  APP.unsubs.push(onSnapshot(collection(db, 'branches'), (snap) => {
-    APP.branches = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-  }, (e) => console.warn('[branches]', e)));
-
-  // Customers
+  APP.unsubs.push(onSnapshot(doc(db, 'settings', 'system'), (snap) => { applySettingsSnapshot(snap); if (_bootDone) renderMain(); }, (e) => console.warn('[settings]', e)));
+  APP.unsubs.push(onSnapshot(collection(db, 'districts'), (snap) => { APP.districts = snap.docs.map(d => ({ id: d.id, ...d.data() })); }, (e) => console.warn('[districts]', e)));
+  APP.unsubs.push(onSnapshot(collection(db, 'branches'), (snap) => { APP.branches = snap.docs.map(d => ({ id: d.id, ...d.data() })); }, (e) => console.warn('[branches]', e)));
   APP.unsubs.push(onSnapshot(collection(db, 'customers'), (snap) => {
     APP.customers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     APP.memberDataLoaded = true;
     if (isMember() && !scopeCustomers().length) APP.memberFetchOk = false;
-    if (_bootDone) {
-      initWorkarea();
-      renderMain();
-    }
+    if (_bootDone) { initWorkarea(); renderMain(); }
   }, (e) => console.warn('[customers]', e)));
-
-  // Transactions
-  APP.unsubs.push(onSnapshot(
-    query(collection(db, 'transactions'), orderBy('date', 'desc'), limit(2000)),
-    (snap) => {
-      APP.transactions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      try {
-        writeSavingsCache(APP.user?.uid, {
-          customers: APP.customers, districts: APP.districts,
-          branches: APP.branches, transactions: APP.transactions
-        });
-      } catch(e){}
-      if (_bootDone) renderMain();
-    },
-    (e) => console.warn('[transactions]', e)
-  ));
+  APP.unsubs.push(onSnapshot(query(collection(db, 'transactions'), orderBy('date', 'desc'), limit(2000)), (snap) => {
+    APP.transactions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    try { writeSavingsCache(APP.user?.uid, { customers: APP.customers, districts: APP.districts, branches: APP.branches, transactions: APP.transactions }); } catch(e){}
+    if (_bootDone) renderMain();
+  }, (e) => console.warn('[transactions]', e)));
 }
 
 async function boot() {
@@ -2615,26 +2271,13 @@ async function boot() {
   try {
     await loadProfile();
     if (!APP.profile) { forceLogout('no-profile'); return; }
-
-    // Preload cache
     const cached = readSavingsCache(APP.user.uid);
-    if (cached) {
-      APP.customers    = cached.customers    || [];
-      APP.districts    = cached.districts    || [];
-      APP.branches     = cached.branches     || [];
-      APP.transactions = cached.transactions || [];
-    }
-
+    if (cached) { APP.customers = cached.customers || []; APP.districts = cached.districts || []; APP.branches = cached.branches || []; APP.transactions = cached.transactions || []; }
     initWorkarea();
     renderShell();
     _bootDone = true;
     await subscribeData();
-
-    if (!canView()) {
-      renderMain();
-      hideLoaderNow();
-      return;
-    }
+    if (!canView()) { renderMain(); hideLoaderNow(); return; }
     startSessionWatcher();
     hideLoaderNow();
   } catch (e) {
@@ -2644,7 +2287,6 @@ async function boot() {
   }
 }
 
-/* Global click on backdrop for any stray modal */
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     document.getElementById('txModalWrap')?.remove();
