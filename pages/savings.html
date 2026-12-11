@@ -604,7 +604,6 @@ function applySettingsSnapshot(snap) {
   try { const s = readSession(); if (s) { s.minutes = SESSION_MINUTES; sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); } } catch(e){}
 }
 
-/* FULL TRANSLATIONS */
 const I18N = { en: {
   brandSub:'SACCO Management', logout:'Sign out', loading:'Loading…',
   navOverview:'Overview', navNetwork:'Network', navOperations:'Operations', navFinance:'Finance', navAdmin:'Administration',
@@ -1039,11 +1038,7 @@ async function getMemberPenaltiesWithDetails(memberId, scope = 'all') {
   } catch(e) { return { total: 0, details: [], savingsTotal: 0, loanTotal: 0 }; }
 }
 
-/* ═══════════════════════════════════════════════════════════════════════
-   PENALTY FIX #1: computeSavingsArrears
-   New customers (joined today) are NEVER penalized. Only COMPLETED months
-   count as due. Old bug: dueMonths = monthsElapsed + 1 (phantom month).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* ✅ FIX: new customers never penalized — dueMonths = completed months only */
 function computeSavingsArrears(customer) {
   const empty = { monthsBehind: 0, arrearsAmount: 0, expectedTotal: 0, actualTotal: 0, nextDue: null, joinDate: null, dueMonths: 0, coveredMonths: 0, penaltyWorthyMonths: 0 };
   if (!customer || !minSavingsAmount || minSavingsAmount <= 0) return empty;
@@ -1107,10 +1102,7 @@ function isTxCounted(tx) {
   return tx.printed === true;
 }
 
-/* ═══════════════════════════════════════════════════════════════════════
-   PENALTY FIX #2: checkAndCreateSavingsPenalty
-   HARD GUARD: new customers are never penalized in their first month.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* ✅ FIX: hard guard — first-month customers always skipped */
 async function checkAndCreateSavingsPenalty(customerId, customerDocId) {
   try {
     if (!savingsPenaltiesEnabled) return { penaltyAmount:0, unpaidMonths:0, skipped:'disabled' };
@@ -1264,15 +1256,7 @@ function renderMain() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / APP.pageSize));
   if (APP.page > totalPages) APP.page = totalPages;
   const slice = filtered.slice((APP.page - 1) * APP.pageSize, APP.page * APP.pageSize);
-  host.innerHTML = `
-    ${renderHeader()}
-    ${renderWorkarea()}
-    ${renderStats(filtered)}
-    <div class="card">
-      ${renderToolbar()}
-      ${APP.viewMode === 'table' ? renderTable(slice) : renderCards(slice)}
-      ${renderPagination(filtered.length)}
-    </div>`;
+  host.innerHTML = `${renderHeader()}${renderWorkarea()}${renderStats(filtered)}<div class="card">${renderToolbar()}${APP.viewMode === 'table' ? renderTable(slice) : renderCards(slice)}${renderPagination(filtered.length)}</div>`;
   bindHeaderEvents(); bindWorkareaEvents(); bindToolbarEvents(); bindRowEvents();
 }
 
@@ -1702,7 +1686,6 @@ async function saveTransaction() {
       updatedAt: serverTimestamp()
     };
     if (_editingTx) {
-      /* PRESERVE original recorder + approval; only stamp the editor */
       await updateDoc(doc(db, 'transactions', _editingTx.id), {
         ...baseFields,
         lastEditedBy: APP.profile.id,
