@@ -681,7 +681,7 @@ const I18N = { en: {
   memberNotLinked:'Account not linked', memberNotLinkedText:'Your member account is not linked to a customer record. Please contact your SACCO admin to link your account.',
   loadingData:'Loading data…', today:'Today'
 }, am: {}, om: {} };
-
+  
 I18N.am = { ...I18N.en,
   brandSub:'የሳኮ አስተዳደር', logout:'ውጣ', loading:'በመጫን ላይ…',
   navOverview:'አጠቃላይ እይታ', navNetwork:'ኔትወርክ', navOperations:'ክንውኖች', navFinance:'ፋይናንስ', navAdmin:'አስተዳደር',
@@ -971,25 +971,41 @@ function filterWorkareaTxns(list) {
     return true;
   });
 }
+
+/* === FIX 3 — scopeTransactions now matches all customer keys === */
 function scopeTransactions() {
   const scoped = scopeCustomers();
-  const ids = new Set(scoped.map(c => c.id));
-  const cids = new Set(scoped.map(c => c.customerId).filter(Boolean));
+  const keys = new Set();
+  scoped.forEach(c => {
+    [c.id, c.customerId, c.memberId, c.customerCode, c.memberCode].forEach(k => { if (k) keys.add(k); });
+  });
   return APP.transactions.filter(tx => {
     if (!isSavingsTx(tx)) return false;
-    const mId = tx.memberId || tx.customerId;
-    const docId = tx.customerDocId;
-    return ids.has(mId) || cids.has(mId) || (docId && ids.has(docId));
+    const candidates = [tx.customerId, tx.memberId, tx.customerDocId, tx.customerCode, tx.memberCode];
+    return candidates.some(k => k && keys.has(k));
   });
 }
-function customerById(id) { if (!id) return null; return APP.customers.find(c => c.id === id || c.customerId === id) || null; }
 
+/* === FIX 2 — customerById now matches all customer keys === */
+function customerById(id) {
+  if (!id) return null;
+  return APP.customers.find(c =>
+    c.id === id ||
+    c.customerId === id ||
+    c.memberId === id ||
+    c.customerCode === id ||
+    c.memberCode === id
+  ) || null;
+}
+
+/* === FIX 4 — customerBalance now matches all customer keys === */
 function customerBalance(customer) {
   if (!customer) return 0;
-  const cid = customer.customerId || customer.id;
+  const keys = [customer.id, customer.customerId, customer.memberId, customer.customerCode, customer.memberCode].filter(Boolean);
   let total = 0;
   APP.transactions.forEach(tx => {
-    const match = tx.customerId === cid || tx.memberId === cid || tx.customerId === customer.id || tx.memberId === customer.id || tx.customerDocId === customer.id;
+    const match = [tx.customerId, tx.memberId, tx.customerDocId, tx.customerCode, tx.memberCode]
+      .some(k => k && keys.includes(k));
     if (!match) return;
     if (!['approved','completed','paid','printed','done'].includes(String(tx.status || '').toLowerCase())) return;
     const type = String(tx.type || '').toLowerCase();
@@ -1013,7 +1029,7 @@ async function getMemberPenaltiesWithDetails(memberId, scope = 'all') {
     if (!memberId) return { total: 0, details: [], savingsTotal: 0, loanTotal: 0 };
     const ids = new Set([memberId]);
     const cust = customerById(memberId);
-    if (cust) { if (cust.id) ids.add(cust.id); if (cust.customerId) ids.add(cust.customerId); }
+    if (cust) { if (cust.id) ids.add(cust.id); if (cust.customerId) ids.add(cust.customerId); if (cust.memberId) ids.add(cust.memberId); if (cust.customerCode) ids.add(cust.customerCode); }
     const merged = new Map();
     for (const id of ids) {
       if (!id) continue;
@@ -1038,7 +1054,6 @@ async function getMemberPenaltiesWithDetails(memberId, scope = 'all') {
   } catch(e) { return { total: 0, details: [], savingsTotal: 0, loanTotal: 0 }; }
 }
 
-/* ✅ FIX: new customers never penalized — dueMonths = completed months only */
 function computeSavingsArrears(customer) {
   const empty = { monthsBehind: 0, arrearsAmount: 0, expectedTotal: 0, actualTotal: 0, nextDue: null, joinDate: null, dueMonths: 0, coveredMonths: 0, penaltyWorthyMonths: 0 };
   if (!customer || !minSavingsAmount || minSavingsAmount <= 0) return empty;
@@ -1052,11 +1067,10 @@ function computeSavingsArrears(customer) {
   monthsElapsed = Math.max(0, monthsElapsed);
   const dueMonths = monthsElapsed;
   const expectedTotal = dueMonths * minSavingsAmount;
-  const cid = customer.customerId || customer.id;
-  const docId = customer.id;
+  const keys = [customer.id, customer.customerId, customer.memberId, customer.customerCode, customer.memberCode].filter(Boolean);
   let actualTotal = 0;
   APP.transactions.forEach(tx => {
-    const match = tx.customerId === cid || tx.memberId === cid || tx.customerId === customer.id || tx.memberId === customer.id || tx.customerDocId === docId;
+    const match = [tx.customerId, tx.memberId, tx.customerDocId, tx.customerCode, tx.memberCode].some(k => k && keys.includes(k));
     if (!match) return;
     if (!['approved','completed','paid','printed','done'].includes(String(tx.status || '').toLowerCase())) return;
     const type = String(tx.type || '').toLowerCase();
@@ -1066,7 +1080,7 @@ function computeSavingsArrears(customer) {
   const monthsBehind = minSavingsAmount > 0 ? Math.ceil(arrearsAmount / minSavingsAmount) : 0;
   let coveredMonths = 0;
   APP.transactions.forEach(tx => {
-    const match = tx.customerId === cid || tx.memberId === cid || tx.customerId === customer.id || tx.memberId === customer.id || tx.customerDocId === docId;
+    const match = [tx.customerId, tx.memberId, tx.customerDocId, tx.customerCode, tx.memberCode].some(k => k && keys.includes(k));
     if (!match) return;
     if (String(tx.type || '').toLowerCase() !== 'penalty') return;
     if (!isSavingsPenalty(tx)) return;
@@ -1102,7 +1116,6 @@ function isTxCounted(tx) {
   return tx.printed === true;
 }
 
-/* ✅ FIX: hard guard — first-month customers always skipped */
 async function checkAndCreateSavingsPenalty(customerId, customerDocId) {
   try {
     if (!savingsPenaltiesEnabled) return { penaltyAmount:0, unpaidMonths:0, skipped:'disabled' };
@@ -1140,7 +1153,6 @@ async function checkAndCreateSavingsPenalty(customerId, customerDocId) {
     return { penaltyAmount:0, unpaidMonths:0, error: e.message };
   }
 }
-
 const NAV = [
   { section:'navOverview', items:[{ key:'dashboard', icon:'fa-th-large', href:'dashboard.html', roles:['*'] }]},
   { section:'navNetwork', items:[
