@@ -55,42 +55,13 @@ a{color:inherit;text-decoration:none;}
 h1,h2,h3,h4{line-height:1.25;letter-spacing:-.02em;font-weight:800;}
 :focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:6px;}
 .hidden{display:none !important;}
-
-/* === FAST, SMALL, NON-BLOCKING TOP LOADER === */
-#loader{
-  position:fixed; top:0; left:0; right:0; height:3px;
-  z-index:10000; overflow:hidden; background:transparent;
-  opacity:1; transition:opacity .18s ease;
-}
-#loader i{
-  display:block; height:100%; width:40%;
-  background:linear-gradient(90deg,var(--primary),var(--secondary));
-  border-radius:0 3px 3px 0;
-  animation:loaderSlide 1.0s ease-in-out infinite;
-}
-#loader.hide{ opacity:0; pointer-events:none; }
-@keyframes loaderSlide{
-  0%  { transform:translateX(-110%); }
-  100%{ transform:translateX(260%); }
-}
+#loader{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9999;transition:opacity .25s;}
+#loader.hide{opacity:0;pointer-events:none;visibility:hidden;}
+.spin{width:44px;height:44px;border:4px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite;}
 @keyframes spin{to{transform:rotate(360deg);}}
 @keyframes shimmer{0%{background-position:-200% 0;}100%{background-position:200% 0;}}
 .stat__value.is-loading{background:linear-gradient(90deg,var(--border-soft) 0%,var(--border) 50%,var(--border-soft) 100%);background-size:200% 100%;animation:shimmer 1.4s infinite;color:transparent;border-radius:6px;min-height:26px;display:inline-block;min-width:80px;}
 .tbl-loading{display:inline-block;width:60%;height:12px;background:linear-gradient(90deg,var(--border-soft) 0%,var(--border) 50%,var(--border-soft) 100%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:4px;}
-
-.toasts{position:fixed;top:22px;right:22px;z-index:10001;display:flex;flex-direction:column;gap:8px;}
-.toast{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:12px;background:#fff;border:1px solid var(--border);box-shadow:var(--sh-lg);font-size:13px;font-weight:600;color:var(--text);min-width:240px;}
-.toast--success{border-left:4px solid var(--success);}
-.toast--error{border-left:4px solid var(--danger);}
-.toast--warning{border-left:4px solid var(--warning);}
-.toast--info{border-left:4px solid var(--info);}
-.toast i{font-size:15px;}
-.toast--success i{color:var(--success);}
-.toast--error i{color:var(--danger);}
-.toast--warning i{color:var(--warning);}
-.toast--info i{color:var(--info);}
-html.theme-dark .toast{background:#0f172a;border-color:#1e293b;}
-
 .app{display:grid;grid-template-columns:var(--sidebar-w) 1fr;grid-template-rows:var(--topbar-h) 1fr;
   grid-template-areas:"sidebar topbar" "sidebar main";min-height:100vh;
   transition:grid-template-columns .25s cubic-bezier(.4,0,.2,1);}
@@ -388,9 +359,7 @@ html.theme-dark .tbl tbody tr:hover td{background:#111a2c;}
 </head>
 <body>
 
-<!-- FAST, SMALL, NON-BLOCKING TOP LOADER -->
-<div id="loader" role="progressbar" aria-label="Loading"><i></i></div>
-
+<div id="loader"><div class="spin"></div></div>
 <div class="overlay-mobile" id="overlayMobile"></div>
 <div class="toasts" id="toast-container"></div>
 <div id="app"></div>
@@ -463,6 +432,7 @@ function readDashboardCache() {
   } catch (e) { return null; }
 }
 function writeDashboardCache(payload) {
+  // Strip heavy photo fields before caching — keeps us under quota
   const slim = (arr) => (arr || []).map(x => {
     if (!x || typeof x !== 'object') return x;
     const { photoURL, photo, ...rest } = x;
@@ -481,6 +451,7 @@ function writeDashboardCache(payload) {
     localStorage.setItem(DASHBOARD_CACHE_KEY, JSON.stringify(data));
   } catch (e) {
     if (e && e.name === 'QuotaExceededError') {
+      // Do NOT delete the previous cache — it is still consistent and useful
       console.warn('[cache] quota exceeded — keeping previous cache');
     } else {
       console.warn('[cache] write failed', e && e.message);
@@ -488,14 +459,7 @@ function writeDashboardCache(payload) {
   }
 }
 
-/* ============ SIMPLE LOADER HELPERS ============ */
-function hideLoaderNow() {
-  const el = document.getElementById('loader');
-  if (el) el.classList.add('hide');
-}
-// hard safety: the loader can never hang
-setTimeout(hideLoaderNow, 8000);
-
+function hideLoaderNow() { const el = document.getElementById('loader'); if (el) el.classList.add('hide'); }
 function forceLogout(reason) {
   if (awayCheckInterval) { clearInterval(awayCheckInterval); awayCheckInterval = null; }
   awayStartedAt = null;
@@ -524,7 +488,7 @@ function startSessionWatcher() {
 }
 
 /* ============================================================
-   I18N
+   I18N  (unchanged — same dictionary as before)
 ============================================================ */
 const I18N = {
   en: {
@@ -588,8 +552,7 @@ const I18N = {
     noMemberDiv:'No member dividend records yet',
     noMemberDivText:'Distribute dividends from the Dividends page to populate this table.'
   },
-  am: {},
-  om: {}
+  am: {}, om: {}
 };
 I18N.am = {
   brandSub:'የሳኮ አስተዳደር',
@@ -705,7 +668,7 @@ I18N.om = {
   colYear:'Waggaa', colBatchRef:'Wabii Baachii', colTotalProfit:"Bu'aa Waliigalaa",
   colSaccoPct:'SACCO %', colSaccoAmt:'Hamma SACCO', colDate:'Guyyaa', colStatus:'Haala',
   noSaccoCap:'Ramaddiin Kaappitaala SACCO hin jiru',
-  noSaccoCapText:"Yeroo qoodi qoodame qooda SACCO zeeroo hin taane waliin raawwatamu, Kaappitaalli SACCO asitti mul'ata.",
+  noSaccoCapText:'Yeroo qoodi qoodame qooda SACCO zeeroo hin taane waliin raawwatamu, Kaappitaalli SACCO asitti mul\'ata.',
   memberDivTitle:'Raabsa Qooda Miseensotaa',
   memberDivSub:"Kaffaltii miseensotaa qooda bu'aa irraa walitti qabame (waggoota hunda)",
   colRecipients:'Fudhattoota', colMemberGross:"Waliigala Miseensaa", colMemberTax:'Taaksii Qabame',
@@ -877,8 +840,8 @@ const APP = {
   dataLoading: false,
   workarea: { districtId: '', branchId: '' },
   districts: [], branches: [], customers: [], shareRecords: [],
-  _errors: {},
-  _rawLoans: null,
+  _errors: {},       // per-collection error tracking
+  _rawLoans: null,   // preserves raw loans across partial updates
   _slow: false,
   txn: { savings: [], loans: [], repayments: [], profitIncome: [], profitWithdrawal: [], withdrawals: [], leaving: [], penalties: [], serviceWithdrawals: [], dividends: [], saccoCapital: [], shares: [], recent: [], pendingLoans: [], allTxns: [] }
 };
@@ -919,6 +882,7 @@ async function fetchMemberCustomers() {
     if (snap.exists()) return [{ id: snap.id, ...snap.data() }];
     return [];
   } catch (e) {
+    // Transport failure — propagate so safe() catches it and preserves cache
     console.warn('[member-customer-doc]', e.code || e.message);
     throw e;
   }
@@ -937,17 +901,6 @@ async function fetchAllNoScope(coll, extra = []) {
   const ref = extra.length ? query(base, ...extra) : base;
   const snap = await getDocs(ref);
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
-}
-
-/* ============ SAFE FETCH — NEVER REJECTS ============ */
-async function safeFetch(label, fn) {
-  try {
-    const data = await fn();
-    return { ok: true, label, data: Array.isArray(data) ? data : [] };
-  } catch (e) {
-    console.warn('[fetch]', label, e?.code || e?.message || e);
-    return { ok: false, label, data: [], error: e };
-  }
 }
 
 function assignableDistricts() {
@@ -1395,36 +1348,41 @@ function renderWorkareaBar() {
     </div>`;
 }
 
-/* ============ COMPACT DIAGNOSTICS ============ */
 function renderDiagnostics() {
   const host = document.getElementById('diagHost'); if (!host) return;
-  const failed = Object.keys(APP._errors || {});
-  if (failed.length && APP.dataLoaded) {
+  const errKeys = Object.keys(APP._errors || {});
+  if (errKeys.length > 0) {
+    const list = errKeys.map(k => esc(k)).join(', ');
+    const slow = APP._slow ? `<div style="margin-top:6px;color:#b45309">Connection may be slow — cached values shown where available.</div>` : '';
     host.innerHTML = `
-      <div class="diag-box" style="display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:14px;">
-        <strong style="margin:0;font-size:13px;">⚠️ Partial data</strong>
-        <span style="font-size:12px;">Failed: <code>${failed.map(esc).join(', ')}</code></span>
-        <button class="btn btn--sm" onclick="location.reload()" style="margin-left:auto;">
-          <i class="fas fa-redo"></i> Retry
-        </button>
+      <div class="diag-box">
+        <strong>⚠️ Some data could not be refreshed</strong>
+        <div style="margin-top:8px">
+          Failed: <code>${list}</code>
+          ${slow}
+        </div>
+        <div style="margin-top:10px">
+          <button class="btn btn--sm" onclick="location.reload()"><i class="fas fa-redo"></i> Retry</button>
+        </div>
       </div>`;
     return;
   }
-  host.innerHTML = '';
+  const total = APP.districts.length + APP.branches.length + APP.customers.length + APP.txn.allTxns.length + APP.shareRecords.length;
+  if (total > 0) { host.innerHTML = ''; return; }
+  host.innerHTML = `
+    <div class="diag-box">
+      <strong>⚠️ No data loaded.</strong>
+      <div style="margin-top:8px">
+      1. Open DevTools → Console and check <code>[fetch]</code> warnings.<br>
+      2. Verify Firestore rules for your role on <code>transactions</code> and <code>loans</code>.
+      ${isMember() ? '<br>3. Member accounts need <code>customerId</code> on the user document.' : ''}
+      </div>
+    </div>`;
 }
 
 function populateYearSelect() {
   const sel = document.getElementById('year-select'); if (!sel) return;
   sel.innerHTML = APP.availableYears.map(y => `<option value="${y}" ${y===APP.currentYear?'selected':''}>${y}</option>`).join('');
-  sel.onchange = () => {
-    APP.currentYear = Number(sel.value);
-    updateYearLabels();
-    updateYearStatus();
-    updateYearCount();
-    renderStatsValues();
-    renderChartPair();
-    renderShareChart();
-  };
 }
 function updateYearLabels() {
   const el = document.getElementById('year-title-label'); if (el) el.textContent = APP.currentYear;
@@ -1470,447 +1428,977 @@ function renderDistrictChips(max = 3) {
       <span class="district-chip__name">${esc(nm)}</span>
     </span>`;
   }).join('');
-  const more = extra > 0 ? `<span class="district-chip district-chip--more" title="${esc(ds.slice(max).map(x=>x.name||x.id).join(', '))}">+${extra}</span>` : '';
+  const more = extra > 0 ? `<span class="district-chip district-chip--more" title="${ds.slice(max).map(x => x.name || x.id).join(', ')}">+${extra}</span>` : '';
   return chips + more;
 }
+function fillDistrictChips() {
+  document.querySelectorAll('.district-chips[data-fill="1"]').forEach(el => {
+    const max = Number(el.dataset.max || 3);
+    el.innerHTML = renderDistrictChips(max);
+  });
+}
 
-/* ============ STAT SHELLS ============ */
-function statShell(labelKey, icon, tone, loading) {
-  return `<div class="stat stat--${tone}">
+function statCard(id, labelKey, cls, icon, opts = {}) {
+  const { hint, chips = false, chipMax = 3, split } = opts;
+  const loading = !APP.dataLoaded;
+  const valueClass = loading ? 'stat__value is-loading' : 'stat__value';
+  const loadingText = loading ? '···' : '…';
+  return `<div class="stat stat--${cls}">
     <div class="stat__head">
       <div class="stat__label">${esc(t(labelKey))}</div>
       <div class="stat__icon"><i class="fas ${icon}"></i></div>
     </div>
-    <div class="stat__value ${loading?'is-loading':' '}" data-stat="${labelKey}"></div>
+    <div class="${valueClass}" id="${id}">${loadingText}</div>
+    ${hint ? `<div class="stat__hint">${hint}</div>` : ''}
+    ${split ? `
+      <div class="stat__split">
+        <div class="stat__split-item"><div class="stat__split-label">${esc(split[0].label)}</div><div class="${loading ? 'stat__split-value is-loading' : 'stat__split-value ' + (split[0].cls || '')}" id="${split[0].id}">${loadingText}</div></div>
+        <div class="stat__split-item"><div class="stat__split-label">${esc(split[1].label)}</div><div class="${loading ? 'stat__split-value is-loading' : 'stat__split-value ' + (split[1].cls || '')}" id="${split[1].id}">${loadingText}</div></div>
+      </div>
+    ` : ''}
+    ${chips ? `<div class="district-chips" data-fill="1" data-max="${chipMax}"></div>` : ''}
   </div>`;
 }
+function setStat(id, v) { const el = document.getElementById(id); if (el) { el.classList.remove('is-loading'); el.textContent = v; } }
+function setHint(id, h) {
+  const el = document.getElementById(id); if (!el) return;
+  const s = el.closest('.stat'); if (!s) return;
+  const hi = s.querySelector('.stat__hint'); if (hi) hi.innerHTML = h;
+}
+
 function renderStatsShells() {
-  const loading = !APP.dataLoaded;
   const net = document.getElementById('stats-network');
-  if (net) {
-    net.innerHTML = [
-      statShell('totalDistricts','fa-map-marked-alt','blue',loading),
-      statShell('totalBranches','fa-code-branch','teal',loading),
-      statShell('totalCustomers','fa-users','green',loading),
-      statShell('totalShares','fa-chart-pie','violet',loading),
-    ].join('');
-  }
-  const y = document.getElementById('stats-year');
-  if (y) {
-    y.innerHTML = [
-      statShell('grossSavingsYear','fa-piggy-bank','blue',loading),
-      statShell('withdrawalsYear','fa-money-bill-wave','red',loading),
-      statShell('loansIssuedYear','fa-file-invoice','gold',loading),
-      statShell('repaymentsYear','fa-hand-holding-usd','green',loading),
-      statShell('outstandingLoans','fa-clock','orange',loading),
-      statShell('netSaving','fa-balance-scale','indigo',loading),
-      statShell('netProfitYear','fa-coins','purple',loading),
-      statShell('saccoCapitalYear','fa-building-columns','violet',loading),
-    ].join('');
-  }
+  const yr  = document.getElementById('stats-year');
   const all = document.getElementById('stats-all');
+
+  if (net) {
+    const netCards = isMember() ? [
+      {id:'s-m-savings', lk:'savings',  ic:'fa-piggy-bank', c:'green'},
+      {id:'s-m-shares',  lk:'shares',   ic:'fa-chart-pie',  c:'violet'},
+      {id:'s-m-loans',   lk:'loans',    ic:'fa-wallet',     c:'blue'},
+      {id:'s-m-pending', lk:'pendingApprovals', ic:'fa-clock', c:'gold'}
+    ] : [
+      {id:'s-districts', lk:'totalDistricts', ic:'fa-map-marked-alt', c:'violet'},
+      {id:'s-branches',  lk:'totalBranches',  ic:'fa-code-branch',    c:'gold'},
+      {id:'s-customers', lk:'totalCustomers', ic:'fa-users',          c:'blue', chips:true, chipMax:4}
+    ];
+    net.innerHTML = netCards.map(c => statCard(c.id, c.lk, c.c, c.ic, { chips: !!c.chips, chipMax: c.chipMax || 3 })).join('');
+  }
+
+  if (yr) {
+    let yrCards = [
+      {id:'s-grossSav',    lk:'grossSavingsYear', ic:'fa-piggy-bank',   c:'green', chips:true, chipMax:3},
+      {id:'s-withdraw',    lk:'withdrawalsYear',  ic:'fa-arrow-up',     c:'red',   chips:true, chipMax:3},
+      {id:'s-netSav',      lk:'netSaving',        ic:'fa-balance-scale',c:'teal',  chips:true, chipMax:3},
+      {id:'s-shareVal',    lk:'sharesYear',       ic:'fa-chart-pie',    c:'violet', chips:true, chipMax:3,
+        split:[ {id:'s-share-count',  label:t('sharesCountWord'), cls:'stat__split-value--neutral'},
+                {id:'s-share-amount', label:t('shareAmount'),     cls:'stat__split-value--pos'} ]},
+      {id:'s-loansIssued', lk:'loansIssuedYear',  ic:'fa-wallet',       c:'blue'},
+      {id:'s-repayments',  lk:'repaymentsYear',   ic:'fa-undo-alt',     c:'indigo',
+        split:[ {id:'s-repay-principal', label:t('principalPaid'), cls:'stat__split-value--pos'},
+                {id:'s-repay-interest',  label:t('interestPaid'),  cls:'stat__split-value--neutral'} ]},
+      {id:'s-penalties',   lk:'penaltiesPaid',    ic:'fa-exclamation-triangle', c:'orange',
+        split:[ {id:'s-pen-fromSav', label:t('fromSavings'), cls:'stat__split-value--pos'},
+                {id:'s-pen-external',label:t('external'),    cls:'stat__split-value--neutral'} ]},
+      {id:'s-saccoCapY',   lk:'saccoCapitalYear', ic:'fa-building-columns', c:'purple'},
+      {id:'s-netProfit',   lk:'netProfitYear',    ic:'fa-chart-line',   c:'gold'},
+      {id:'s-curBalance',  lk:'currentBalance',   ic:'fa-dollar-sign',  c:'violet'}
+    ];
+    if (isMember()) yrCards = yrCards.filter(c => ['s-grossSav','s-netSav','s-shareVal','s-loansIssued','s-repayments'].includes(c.id));
+    yr.innerHTML = yrCards.map(c => statCard(c.id, c.lk, c.c, c.ic, { chips: !!c.chips, chipMax: c.chipMax || 3, split: c.split })).join('');
+  }
+
   if (all) {
-    all.innerHTML = [
-      statShell('totalBalanceAllYears','fa-wallet','blue',loading),
-      statShell('netProfitAllYears','fa-coins','purple',loading),
-      statShell('saccoCapitalAllYears','fa-building-columns','violet',loading),
-      statShell('dividendsPaid','fa-gift','green',loading),
-    ].join('');
+    if (isMember()) {
+      all.innerHTML = ''; all.style.display = 'none';
+      const titleAll = document.getElementById('title-all');
+      if (titleAll) titleAll.style.display = 'none';
+      const scc = document.getElementById('saccoCapitalCard');
+      if (scc) scc.style.display = 'none';
+      const mdc = document.getElementById('memberDivCard');
+      if (mdc) mdc.style.display = 'none';
+    } else {
+      const allCards = [
+        {id:'s-netProfitAll', lk:'netProfitAllYears',    ic:'fa-chart-line', c:'purple'},
+        {id:'s-saccoCapAll',  lk:'saccoCapitalAllYears', ic:'fa-building-columns', c:'gold'},
+        {id:'s-balanceAll',   lk:'totalBalanceAllYears', ic:'fa-layer-group',c:'indigo', chips:true, chipMax:3},
+        {id:'s-divPaid',      lk:'dividendsPaid',        ic:'fa-gift',       c:'gold'},
+        {id:'s-netShareVal',  lk:'netShareValue',        ic:'fa-chart-pie',  c:'teal',
+          split:[ {id:'s-netShare-count', label:t('sharesCountWord'), cls:'stat__split-value--neutral'},
+                  {id:'s-netShare-buy',   label:t('shareAmount'),     cls:'stat__split-value--pos'} ]}
+      ];
+      all.innerHTML = allCards.map(c => statCard(c.id, c.lk, c.c, c.ic, { chips: !!c.chips, chipMax: c.chipMax || 3, split: c.split })).join('');
+    }
   }
 }
 
-/* ============ NORMALIZERS (kept simple & defensive) ============ */
-function applyCollection(label, data) {
-  switch (label) {
-    case 'districts':    APP.districts = data; break;
-    case 'branches':     APP.branches = data; break;
-    case 'customers':    APP.customers = data; break;
-    case 'shares':       APP.shareRecords = data; break;
-    case 'transactions': normalizeTransactions(data); break;
-    case 'loans':        APP._rawLoans = data; normalizeLoans(data); break;
-  }
-}
-
-function rebuildCustomerMap() {
-  CUSTOMER_MAP.clear();
-  APP.customers.forEach(c => {
-    if (!c) return;
-    const raw = c;
-    const entry = { ...c, raw };
-    [c.id, c.customerId, c.customerCode, c.memberId, c.code].filter(Boolean).forEach(k => CUSTOMER_MAP.set(k, entry));
-  });
-}
-
-function normalizeTransactions(list) {
-  const txn = APP.txn;
-  txn.savings = []; txn.loans = []; txn.repayments = []; txn.withdrawals = [];
-  txn.dividends = []; txn.saccoCapital = []; txn.penalties = [];
-  txn.serviceWithdrawals = []; txn.profitIncome = []; txn.profitWithdrawal = [];
-  txn.leaving = []; txn.recent = []; txn.allTxns = [];
-
-  list.forEach(tx => {
-    if (!tx) return;
-    txn.allTxns.push(tx);
-    const type = String(tx.type || tx.transactionType || tx.category || '').toLowerCase();
-    const isDeposit = type.includes('saving') || type.includes('deposit');
-    const isWithdrawal = type.includes('withdraw');
-    const isRepayment = type.includes('repay');
-    const isDividend = type.includes('dividend');
-    const isSaccoCap = type.includes('sacco_capital') || type.includes('sacco capital') || tx.isSaccoCapital === true;
-    const isPenalty = type.includes('penalty');
-    const isService = type.includes('service_withdraw') || type.includes('service withdraw');
-    const isProfit = type.includes('profit') || type.includes('income');
-
-    if (isDeposit && !isWithdrawal) txn.savings.push(tx);
-    if (isWithdrawal) txn.withdrawals.push(tx);
-    if (isRepayment) txn.repayments.push(tx);
-    if (isDividend) txn.dividends.push(tx);
-    if (isSaccoCap) txn.saccoCapital.push(tx);
-    if (isPenalty) txn.penalties.push(tx);
-    if (isService) txn.serviceWithdrawals.push(tx);
-    if (isProfit && !isDividend) txn.profitIncome.push(tx);
-  });
-
-  // recent = last 10 transactions by date
-  txn.recent = txn.allTxns.slice().sort((a, b) => {
-    const da = toDateSafe(a.date || a.createdAt)?.getTime() || 0;
-    const db = toDateSafe(b.date || b.createdAt)?.getTime() || 0;
-    return db - da;
-  }).slice(0, 10);
-}
-
-function normalizeLoans(list) {
-  const txn = APP.txn;
-  txn.loans = [];
-  txn.pendingLoans = [];
-  LOANS_BY_ID.clear();
-  list.forEach(l => {
-    if (!l) return;
-    LOANS_BY_ID.set(l.id, l);
-    const s = String(l.status || '').toLowerCase();
-    if (PENDING_STATUSES.includes(s)) txn.pendingLoans.push(l);
-    else txn.loans.push(l);
-  });
-}
-
-/* ============ STAT VALUES ============ */
-function setStatValue(containerId, labelKey, value) {
-  const host = document.getElementById(containerId); if (!host) return;
-  const el = host.querySelector(`[data-stat="${labelKey}"]`);
-  if (!el) return;
-  el.classList.remove('is-loading');
-  el.textContent = value;
-}
-
-function renderStatsValues() {
-  rebuildCustomerMap();
-  const y = APP.currentYear;
-  const customers = applyWorkareaToAllCustomers();
-  const txns = filterWorkareaTxns(APP.txn.allTxns);
-  const savingsY = filterWorkareaTxns(APP.txn.savings).filter(tx => isSavingsCounted(tx) && isInYear(tx.date || tx.createdAt, y));
-  const withdrawalsY = filterWorkareaTxns(APP.txn.withdrawals).filter(tx => isWithdrawalCounted(tx) && isInYear(tx.date || tx.createdAt, y));
-  const loansY = filterWorkareaTxns(APP.txn.loans).filter(l => isInYear(l.date || l.createdAt, y));
-  const repaymentsY = filterWorkareaTxns(APP.txn.repayments).filter(r => isRepaymentCounted(r) && isInYear(r.date || r.createdAt, y));
-  const sharesY = APP.shareRecords.filter(s => isShareCounted(s) && isInYear(s.date || s.createdAt || s.approvedAt, y));
-  const dividendsY = filterWorkareaTxns(APP.txn.dividends).filter(d => isDividendPaid(d) && dividendMatchesYear(d, y));
-  const saccoCapY = filterWorkareaTxns(APP.txn.saccoCapital).filter(tx => isSaccoCapitalCounted(tx) && saccoCapitalMatchesYear(tx, y));
-
-  const grossSavings = savingsY.reduce((a, tx) => a + num(tx.amount || tx.totalAmount), 0);
-  const withdrawals = withdrawalsY.reduce((a, tx) => a + num(tx.amount || tx.totalAmount), 0);
-  const loansIssued = loansY.reduce((a, l) => a + num(l.amount), 0);
-  const repayments = repaymentsY.reduce((a, r) => a + num(r.amount), 0);
-  const outstanding = filterWorkareaTxns(APP.txn.loans)
-    .filter(l => !['closed','completed','done','repaid'].includes(String(l.status||'').toLowerCase()))
-    .reduce((a, l) => a + Math.max(0, num(l.amount) - num(l.paidAmount || l.repaidAmount || 0)), 0);
-  const netSaving = grossSavings - withdrawals;
-  const dividends = dividendsY.reduce((a, d) => a + num(d.totalAmount || d.amount), 0);
-  const saccoCap = saccoCapY.reduce((a, tx) => a + num(tx.amount || tx.saccoAmount), 0);
-  const netProfit = dividends + saccoCap;
-  const totalShares = sharesY.reduce((a, s) => a + getShareCount(s), 0);
-
-  setStatValue('stats-network', 'totalDistricts', fmtCount(scopeDistricts().length));
-  setStatValue('stats-network', 'totalBranches', fmtCount(APP.branches.length));
-  setStatValue('stats-network', 'totalCustomers', fmtCount(customers.length));
-  setStatValue('stats-network', 'totalShares', fmtCount(totalShares));
-
-  setStatValue('stats-year', 'grossSavingsYear', money(grossSavings));
-  setStatValue('stats-year', 'withdrawalsYear', money(withdrawals));
-  setStatValue('stats-year', 'loansIssuedYear', money(loansIssued));
-  setStatValue('stats-year', 'repaymentsYear', money(repayments));
-  setStatValue('stats-year', 'outstandingLoans', money(outstanding));
-  setStatValue('stats-year', 'netSaving', money(netSaving));
-  setStatValue('stats-year', 'netProfitYear', money(netProfit));
-  setStatValue('stats-year', 'saccoCapitalYear', money(saccoCap));
-
-  const allSavings = filterWorkareaTxns(APP.txn.savings).reduce((a, tx) => a + num(tx.amount || tx.totalAmount), 0);
-  const allWithdrawals = filterWorkareaTxns(APP.txn.withdrawals).reduce((a, tx) => a + num(tx.amount || tx.totalAmount), 0);
-  const allDividends = filterWorkareaTxns(APP.txn.dividends).filter(isDividendPaid).reduce((a, d) => a + num(d.totalAmount || d.amount), 0);
-  const allSaccoCap = filterWorkareaTxns(APP.txn.saccoCapital).filter(isSaccoCapitalCounted).reduce((a, tx) => a + num(tx.amount || tx.saccoAmount), 0);
-
-  setStatValue('stats-all', 'totalBalanceAllYears', money(allSavings - allWithdrawals));
-  setStatValue('stats-all', 'netProfitAllYears', money(allDividends + allSaccoCap));
-  setStatValue('stats-all', 'saccoCapitalAllYears', money(allSaccoCap));
-  setStatValue('stats-all', 'dividendsPaid', money(allDividends));
-
-  // tag badges
-  const ts = document.getElementById('tag-savings'); if (ts) ts.textContent = money(grossSavings);
-  const tr = document.getElementById('tag-repay'); if (tr) tr.textContent = money(repayments);
-  const tsh = document.getElementById('tag-share'); if (tsh) tsh.textContent = fmtCount(totalShares);
-
-  // year count + workarea count
-  const wc = document.getElementById('wa-count');
-  if (wc) wc.innerHTML = `<i class="fas fa-users"></i> ${customers.length} ${esc(t('customers'))}`;
-  updateYearCount();
-  updateYearStatus();
-}
-
-/* ============ CHARTS ============ */
-const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function monthBuckets(list, year, amountFn, countFn) {
-  const out = Array.from({length:12}, () => ({ amount: 0, count: 0 }));
-  list.forEach(x => {
-    const d = toDateSafe(x.date || x.createdAt || x.approvedAt);
-    if (!d || d.getFullYear() !== year) return;
-    const m = d.getMonth();
-    out[m].amount += amountFn(x);
-    out[m].count += countFn ? countFn(x) : 0;
-  });
-  return out;
-}
-function renderBars(hostId, a, b, maxOverride) {
-  const host = document.getElementById(hostId); if (!host) return;
-  const maxA = Math.max(...a.map(x => x.amount), 0);
-  const maxB = Math.max(...b.map(x => x.amount), 0);
-  const max = Math.max(maxA, maxB, maxOverride || 0) || 1;
-  if (!maxA && !maxB) {
-    host.innerHTML = `<div class="chart-empty">${esc(t('noActivity'))}</div>`;
-    return;
-  }
-  host.innerHTML = a.map((x, i) => {
-    const hA = Math.max(6, Math.round((x.amount / max) * 160));
-    const hB = Math.max(6, Math.round((b[i].amount / max) * 160));
-    return `<div class="chart__group">
-      <div class="chart__bar chart__bar--primary" style="height:${hA}px" title="${moneyFull(x.amount)}"></div>
-      <div class="chart__bar chart__bar--secondary" style="height:${hB}px" title="${moneyFull(b[i].amount)}"></div>
-      <span class="chart__label">${MONTHS[i]}</span>
-    </div>`;
-  }).join('');
-}
-function renderChartPair() {
-  const y = APP.currentYear;
-  const savings = monthBuckets(filterWorkareaTxns(APP.txn.savings).filter(isSavingsCounted), y, tx => num(tx.amount || tx.totalAmount));
-  const loans = monthBuckets(filterWorkareaTxns(APP.txn.loans), y, l => num(l.amount));
-  renderBars('chart-savings', savings, loans);
-  const repay = monthBuckets(filterWorkareaTxns(APP.txn.repayments).filter(isRepaymentCounted), y, r => num(r.amount));
-  renderBars('chart-repay', loans, repay);
-}
-function renderShareChart() {
-  const host = document.getElementById('chart-shares'); if (!host) return;
-  const y = APP.currentYear;
-  const shares = APP.shareRecords.filter(s => isShareCounted(s) && isInYear(s.date || s.createdAt || s.approvedAt, y));
-  const amount = monthBuckets(shares, y, s => getShareAmount(s));
-  const count = monthBuckets(shares, y, s => getShareCount(s));
-  const maxA = Math.max(...amount.map(x => x.amount), 0);
-  const maxC = Math.max(...count.map(x => x.amount), 0);
-  const max = Math.max(maxA, maxC, 1);
-  if (!maxA && !maxC) { host.innerHTML = `<div class="chart-empty">${esc(t('noActivity'))}</div>`; return; }
-  host.innerHTML = amount.map((x, i) => {
-    const hA = Math.max(6, Math.round((x.amount / max) * 160));
-    const hC = Math.max(6, Math.round((count[i].amount / max) * 160));
-    return `<div class="chart__group">
-      <div class="chart__bar chart__bar--violet" style="height:${hA}px" title="${moneyFull(x.amount)}"></div>
-      <div class="chart__bar chart__bar--primary" style="height:${hC}px" title="${fmtCount(count[i].amount)}"></div>
-      <span class="chart__label">${MONTHS[i]}</span>
-    </div>`;
-  }).join('');
-}
-
-/* ============ ACTIVITY / PENDING ============ */
-function renderActivity() {
-  const ul = document.getElementById('activity'); if (!ul) return;
-  const recent = filterWorkareaTxns(APP.txn.recent).slice(0, 8);
-  const cnt = document.getElementById('activity-count'); if (cnt) cnt.textContent = String(recent.length);
-  if (!recent.length) {
-    ul.innerHTML = `<li class="list-empty"><i class="fas fa-inbox"></i>${esc(t('noActivity'))}</li>`;
-    return;
-  }
-  ul.innerHTML = recent.map(tx => {
-    const type = String(tx.type || tx.transactionType || '').toLowerCase();
-    let label = tx.type || 'transaction'; let icon = 'fa-circle'; let cls = 'blue';
-    if (type.includes('saving') || type.includes('deposit')) { label = t('savingsDeposit'); icon = 'fa-piggy-bank'; cls = 'green'; }
-    else if (type.includes('withdraw')) { label = t('withdrawalTxt'); icon = 'fa-money-bill-wave'; cls = 'red'; }
-    else if (type.includes('repay')) { label = t('repaymentTxt'); icon = 'fa-hand-holding-usd'; cls = 'teal'; }
-    else if (type.includes('loan')) { label = t('loanIssued'); icon = 'fa-file-invoice'; cls = 'gold'; }
-    else if (type.includes('dividend')) { label = t('dividendTxt'); icon = 'fa-gift'; cls = 'violet'; }
-    else if (type.includes('penalty')) { label = t('penaltyTxt'); icon = 'fa-exclamation-triangle'; cls = 'red'; }
-    const nm = customerNameOf(tx);
-    return `<li class="list__item">
-      <div class="list__avatar list__avatar--${cls}"><i class="fas ${icon}"></i></div>
-      <div class="list__main">
-        <div class="list__title">${esc(nm)} — ${esc(label)}</div>
-        <div class="list__meta">${esc(moneyFull(tx.amount || tx.totalAmount))} · ${esc(timeAgo(tx.date || tx.createdAt))}</div>
-      </div>
-    </li>`;
-  }).join('');
-}
-function renderPending() {
-  const ul = document.getElementById('pending'); if (!ul) return;
-  const list = filterWorkareaTxns(APP.txn.pendingLoans || []).slice(0, 6);
-  const cnt = document.getElementById('pending-count'); if (cnt) cnt.textContent = String(list.length);
-  if (!list.length) { ul.innerHTML = `<li class="list-empty"><i class="fas fa-check-circle"></i>${esc(t('nothingPending'))}</li>`; return; }
-  ul.innerHTML = list.map(l => `<li class="list__item">
-    <div class="list__avatar list__avatar--gold"><i class="fas fa-file-invoice"></i></div>
-    <div class="list__main">
-      <div class="list__title">${esc(customerNameOf(l))}</div>
-      <div class="list__meta">${esc(moneyFull(l.amount))} · ${esc(timeAgo(l.date || l.createdAt))}</div>
-    </div>
-    <span class="tag tag--gold">${esc(String(l.status || 'pending'))}</span>
-  </li>`).join('');
-}
-function renderPenaltyBreakdown() {
-  const host = document.getElementById('penalty-breakdown'); if (!host) return;
-  const list = filterWorkareaTxns(APP.txn.penalties).filter(isPenaltyPaid);
-  let fromSav = 0, external = 0;
-  list.forEach(p => {
-    const amt = num(p.amount || p.penaltyAmount);
-    if (isPenaltyPaidFromSavings(p)) fromSav += amt; else external += amt;
-  });
-  host.innerHTML = `
-    <div class="stat__split" style="margin-top:0;border-top:none;padding-top:0;">
-      <div class="stat__split-item">
-        <div class="stat__split-label">${esc(t('fromSavings'))}</div>
-        <div class="stat__split-value stat__split-value--pos">${esc(money(fromSav))}</div>
-      </div>
-      <div class="stat__split-item">
-        <div class="stat__split-label">${esc(t('external'))}</div>
-        <div class="stat__split-value stat__split-value--neutral">${esc(money(external))}</div>
-      </div>
-    </div>`;
-}
-
-/* ============ DIVIDEND / SACCO CAPITAL TABLES ============ */
 function renderMemberDividendTable() {
-  const body = document.getElementById('memberDivBody'); if (!body) return;
-  const list = filterWorkareaTxns(APP.txn.dividends).filter(isDividendPaid);
-  const summary = document.getElementById('memberDivSummary');
+  const host = document.getElementById('memberDivBody');
+  const summaryEl = document.getElementById('memberDivSummary');
+  if (!host) return;
+  const dividends = (APP.txn.dividends || []).filter(tx => {
+    const s = String(tx.status || '').toLowerCase();
+    return ['paid','completed','approved','done'].includes(s);
+  });
+  const grouped = new Map();
+  dividends.forEach(tx => {
+    const key = tx.batchId || `single_${tx.id}`;
+    if (!grouped.has(key)) {
+      grouped.set(key, {
+        batchId: key, refNo: tx.refNo || '—',
+        year: Number(tx.year || tx.fiscalYear || 0),
+        gross: 0, tax: 0, net: 0, count: 0,
+        saccoPct: 0, date: tx.paidAt || tx.createdAt || tx.date
+      });
+    }
+    const g = grouped.get(key);
+    const gross = num(tx.grossAmount != null ? tx.grossAmount : (tx.netAmount != null ? tx.netAmount : tx.amount));
+    const tax   = num(tx.taxAmount || 0);
+    const net   = num(tx.netAmount != null ? tx.netAmount : gross);
+    g.gross += gross; g.tax += tax; g.net += net; g.count += 1;
+    if (!g.saccoPct) {
+      const sc = (APP.txn.saccoCapital || []).find(s => s.batchId === key);
+      if (sc) g.saccoPct = num(sc.percent);
+    }
+    const d = toDateSafe(tx.paidAt || tx.createdAt || tx.date);
+    const gd = toDateSafe(g.date);
+    if (d && (!gd || d < gd)) g.date = d;
+  });
+  const list = Array.from(grouped.values()).sort((a, b) => {
+    if (a.year !== b.year) return b.year - a.year;
+    return (toDateSafe(b.date)?.getTime() || 0) - (toDateSafe(a.date)?.getTime() || 0);
+  });
   if (!list.length) {
-    if (summary) summary.textContent = '0';
-    body.innerHTML = `<tr><td colspan="9" style="padding:32px;text-align:center;color:var(--muted);font-size:13px;"><i class="fas fa-gift" style="display:block;font-size:28px;color:#cbd5e1;margin-bottom:8px;"></i>${esc(t('noMemberDiv'))}<div style="font-size:12px;margin-top:6px;">${esc(t('noMemberDivText'))}</div></td></tr>`;
+    host.innerHTML = `<tr><td colspan="9" style="padding:40px 20px;text-align:center;color:var(--muted);">
+      <i class="fas fa-gift" style="display:block;font-size:36px;color:#cbd5e1;margin-bottom:12px;"></i>
+      <div style="font-weight:800;color:var(--text);font-size:14px;margin-bottom:4px;">${esc(t('noMemberDiv'))}</div>
+      <div style="font-size:12.5px;">${esc(t('noMemberDivText'))}</div>
+    </td></tr>`;
+    if (summaryEl) { summaryEl.className = 'tag tag--gray'; summaryEl.textContent = '0 batches'; }
     return;
   }
-  const grouped = new Map();
-  list.forEach(d => {
-    const key = `${d.year || d.fiscalYear || ''}|${d.batchRef || d.batch || d.id || ''}`;
-    if (!grouped.has(key)) grouped.set(key, { year: d.year || d.fiscalYear || '', batchRef: d.batchRef || d.batch || '—', recipients: 0, gross: 0, tax: 0, net: 0, paidDate: d.date || d.createdAt, saccoPct: d.saccoPct || 0, status: d.status || 'paid' });
-    const g = grouped.get(key);
-    g.recipients += 1;
-    g.gross += num(d.grossAmount || d.amount);
-    g.tax += num(d.taxAmount || d.tax);
-    g.net += num(d.netAmount || d.net);
-  });
-  if (summary) summary.textContent = `${grouped.size} ${t('records')}`;
-  body.innerHTML = Array.from(grouped.values()).map(g => `<tr>
-    <td>${esc(g.year)}</td>
-    <td class="mono">${esc(g.batchRef)}</td>
-    <td class="num">${fmtCount(g.recipients)}</td>
-    <td class="num">${esc(moneyFull(g.gross))}</td>
-    <td class="num">${esc(moneyFull(g.tax))}</td>
-    <td class="num">${esc(moneyFull(g.net))}</td>
-    <td class="num">${esc(String(g.saccoPct))}%</td>
-    <td>${esc(toDateSafe(g.paidDate)?.toLocaleDateString() || '—')}</td>
-    <td><span class="tag tag--green">${esc(g.status)}</span></td>
-  </tr>`).join('');
+  const totalNet = list.reduce((s, x) => s + x.net, 0);
+  if (summaryEl) {
+    summaryEl.className = 'tag tag--green';
+    summaryEl.textContent = `${list.length} batch${list.length === 1 ? '' : 'es'} · ${money(totalNet)} net`;
+  }
+  host.innerHTML = list.map(g => {
+    const dateStr = toDateSafe(g.date) ? toDateSafe(g.date).toLocaleDateString('en-US', { year:'numeric', month:'short', day:'numeric' }) : '—';
+    return `<tr>
+      <td><span class="tag tag--blue" style="font-size:11px;">${esc(String(g.year || '—'))}</span></td>
+      <td><span class="mono" style="font-size:11.5px;font-weight:700;color:var(--text-soft);">${esc(String(g.refNo).slice(0, 36))}</span></td>
+      <td class="num">${g.count}</td>
+      <td class="num">${esc(money(g.gross))}</td>
+      <td class="num">${g.tax > 0 ? esc(money(g.tax)) : '—'}</td>
+      <td class="num" style="color:#067647;font-weight:800;">${esc(money(g.net))}</td>
+      <td class="num">${g.saccoPct.toFixed(2)}%</td>
+      <td>${esc(dateStr)}</td>
+      <td><span class="tag tag--green">Paid</span></td>
+    </tr>`;
+  }).join('');
 }
 
 function renderSaccoCapitalTable() {
-  const body = document.getElementById('saccoCapitalBody'); if (!body) return;
-  const list = filterWorkareaTxns(APP.txn.saccoCapital).filter(isSaccoCapitalCounted);
-  const summary = document.getElementById('saccoCapSummary');
+  const host = document.getElementById('saccoCapitalBody');
+  const summaryEl = document.getElementById('saccoCapSummary');
+  if (!host) return;
+  const list = (APP.txn.saccoCapital || [])
+    .filter(tx => isSaccoCapitalCounted(tx))
+    .sort((a, b) => {
+      const ya = Number(a.year || a.fiscalYear || 0);
+      const yb = Number(b.year || b.fiscalYear || 0);
+      if (ya !== yb) return yb - ya;
+      const da = toDateSafe(a.date || a.createdAt)?.getTime() || 0;
+      const db = toDateSafe(b.date || b.createdAt)?.getTime() || 0;
+      return db - da;
+    });
   if (!list.length) {
-    if (summary) summary.textContent = '0';
-    body.innerHTML = `<tr><td colspan="7" style="padding:32px;text-align:center;color:var(--muted);font-size:13px;"><i class="fas fa-building-columns" style="display:block;font-size:28px;color:#cbd5e1;margin-bottom:8px;"></i>${esc(t('noSaccoCap'))}<div style="font-size:12px;margin-top:6px;">${esc(t('noSaccoCapText'))}</div></td></tr>`;
+    host.innerHTML = `<tr><td colspan="7" style="padding:40px 20px;text-align:center;color:var(--muted);">
+      <i class="fas fa-building-columns" style="display:block;font-size:36px;color:#cbd5e1;margin-bottom:12px;"></i>
+      <div style="font-weight:800;color:var(--text);font-size:14px;margin-bottom:4px;">${esc(t('noSaccoCap'))}</div>
+      <div style="font-size:12.5px;">${esc(t('noSaccoCapText'))}</div>
+    </td></tr>`;
+    if (summaryEl) { summaryEl.className = 'tag tag--gray'; summaryEl.textContent = '0 records'; }
     return;
   }
-  if (summary) summary.textContent = `${list.length} ${t('records')}`;
-  body.innerHTML = list.map(tx => `<tr>
-    <td>${esc(tx.year || tx.fiscalYear || '—')}</td>
-    <td class="mono">${esc(tx.batchRef || tx.batch || tx.id || '—')}</td>
-    <td class="num">${esc(moneyFull(tx.totalProfit || tx.profit))}</td>
-    <td class="num">${esc(String(tx.saccoPct || 0))}%</td>
-    <td class="num">${esc(moneyFull(tx.saccoAmount || tx.amount))}</td>
-    <td>${esc(toDateSafe(tx.date || tx.createdAt)?.toLocaleDateString() || '—')}</td>
-    <td><span class="tag tag--green">${esc(tx.status || 'approved')}</span></td>
-  </tr>`).join('');
-}
-
-/* ============ QUICK ACTIONS ============ */
-function renderQuickActions() {
-  const host = document.getElementById('quick-actions'); if (!host) return;
-  const actions = [];
-  if (isSuper() || isDistrict()) actions.push({k:'customers', i:'fa-user-plus', c:'blue', h:'customers.html'});
-  if (!isMember()) actions.push({k:'savings', i:'fa-piggy-bank', c:'green', h:'savings.html'});
-  if (!isMember()) actions.push({k:'loans', i:'fa-file-invoice', c:'gold', h:'loans.html'});
-  if (!isMember()) actions.push({k:'shares', i:'fa-chart-pie', c:'violet', h:'share.html'});
-  if (isSuper() || isDistrict() || isManager()) actions.push({k:'reports', i:'fa-chart-bar', c:'teal', h:'reports.html'});
-  if (isMember()) actions.push({k:'savings', i:'fa-piggy-bank', c:'green', h:'savings.html'});
-  if (isMember()) actions.push({k:'loans', i:'fa-file-invoice', c:'gold', h:'loans.html'});
-  host.innerHTML = actions.map(a => `<a class="quick__item" href="${a.h}">
-    <div class="quick__icon quick__icon--${a.c}"><i class="fas ${a.i}"></i></div>
-    <div class="quick__label">${esc(t(a.k))}</div>
-  </a>`).join('');
-}
-
-/* ============ EVENT WIRING ============ */
-function wireMainEvents() {
-  const wd = document.getElementById('waDistrict');
-  const wb = document.getElementById('waBranch');
-  wd?.addEventListener('change', () => {
-    APP.workarea.districtId = wd.value;
-    APP.workarea.branchId = '';
-    renderMain();
-    if (APP.dataLoaded) renderStatsValues();
-  });
-  wb?.addEventListener('change', () => {
-    APP.workarea.branchId = wb.value;
-    if (APP.dataLoaded) renderStatsValues();
-    renderChartPair(); renderShareChart(); renderActivity();
-    if (canApprovePending()) { renderPending(); renderPenaltyBreakdown(); }
-    if (canSeeAdminCards()) { renderMemberDividendTable(); renderSaccoCapitalTable(); }
-    updateYearCount();
-  });
-}
-
-/* ============ MAIN DATA LOAD — RESILIENT ============ */
-async function loadAllData() {
-  if (APP.dataLoading) return;
-  APP.dataLoading = true;
-  APP._errors = {};
-  const t0 = Date.now();
-
-  const safety = setTimeout(hideLoaderNow, 8000);
-
-  const jobs = [
-    ['districts',    () => scopedFetchAll('districts')],
-    ['branches',     () => scopedFetchAll('branches')],
-    ['customers',    () => isMember() ? fetchMemberCustomers() : scopedFetchAll('customers')],
-    ['shares',       () => scopedFetchAll('shares')],
-    ['transactions', () => scopedFetchAll('transactions')],
-    ['loans',        () => scopedFetchAll('loans')],
-  ];
-
-  const settled = await Promise.allSettled(jobs.map(([k, fn]) => safeFetch(k, fn)));
-
-  for (const r of settled) {
-    if (r.status !== 'fulfilled') continue;
-    const { ok, label, data } = r.value;
-    if (!ok) { APP._errors[label] = true; continue; }
-    applyCollection(label, data);
+  const totalAmt = list.reduce((s, x) => s + num(x.amount), 0);
+  if (summaryEl) {
+    summaryEl.className = 'tag tag--violet';
+    summaryEl.textContent = `${list.length} record${list.length === 1 ? '' : 's'} · ${money(totalAmt)}`;
   }
+  host.innerHTML = list.map(tx => {
+    const year = tx.year || tx.fiscalYear || '—';
+    const ref = tx.batchId || tx.refNo || '—';
+    const pct = num(tx.percent);
+    const amt = num(tx.amount);
+    const totalProfit = pct > 0 ? round2(amt / (pct / 100)) : amt;
+    const st = String(tx.status || 'approved').toLowerCase();
+    const ok = SACCO_CAPITAL_STATUSES.includes(st);
+    const stCls = ok ? 'tag--green' : st === 'pending' ? 'tag--gold' : 'tag--red';
+    const stLabel = st.charAt(0).toUpperCase() + st.slice(1);
+    const date = toDateSafe(tx.date || tx.createdAt);
+    const dateStr = date ? date.toLocaleDateString('en-US', { year:'numeric', month:'short', day:'numeric' }) : '—';
+    return `<tr>
+      <td><span class="tag tag--blue" style="font-size:11px;">${esc(String(year))}</span></td>
+      <td><span class="mono" style="font-size:11.5px;font-weight:700;color:var(--text-soft);">${esc(String(ref).slice(0, 36))}</span></td>
+      <td class="num">${esc(money(totalProfit))}</td>
+      <td class="num">${pct.toFixed(2)}%</td>
+      <td class="num" style="color:#7c3aed;font-weight:800;">${esc(money(amt))}</td>
+      <td>${esc(dateStr)}</td>
+      <td><span class="tag ${stCls}">${esc(stLabel)}</span></td>
+    </tr>`;
+  }).join('');
+}
 
-  APP.dataLoaded = true;
-  APP.dataLoading = false;
+function getAllSharesInScope() {
+  const txShares  = APP.txn.shares || [];
+  const colShares = APP.shareRecords || [];
+  const seenIds = new Set();
+  const seenSerials = new Set();
+  const out = [];
+  [...colShares, ...txShares].forEach(s => {
+    if (!s) return;
+    if (s.isMerged === true) return;
+    const id = s.id || s.docId || '';
+    if (id) { if (seenIds.has(id)) return; seenIds.add(id); }
+    const serial = String(s.serialNumber || '').trim();
+    if (serial) { if (seenSerials.has(serial)) return; seenSerials.add(serial); }
+    out.push(s);
+  });
+  return out;
+}
+function computeSharesYearNumbers(year) {
+  const { districtId, branchId } = APP.workarea;
+  const district = APP.districts.find(d => d.id === districtId);
+  const inScope = (s) => {
+    if (isMember()) return true;
+    if (districtId) {
+      if (s.districtId && s.districtId !== districtId) return false;
+      const cid = s.customerId || s.memberId;
+      if (cid) {
+        const c = CUSTOMER_MAP.get(cid);
+        if (c) {
+          if (district) { if (!customerMatchesDistrict(c.raw || c, district) && c.districtId !== districtId) return false; }
+          else if (c.districtId !== districtId) return false;
+        }
+      }
+    }
+    if (branchId && s.branchId && s.branchId !== branchId) return false;
+    return true;
+  };
+  const counted = getAllSharesInScope().filter(s => isShareCounted(s) && inScope(s));
+  const yearShares = counted.filter(s => isInYear(s.date || s.createdAt || s.approvedAt || s.updatedAt, year));
+  let buyAmount = 0, sellAmount = 0;
+  let buyCount = 0, sellCount = 0;
+  yearShares.forEach(s => {
+    const ty = String(s.type || '').toLowerCase();
+    const amt = getShareAmount(s);
+    const cnt = getShareCount(s);
+    if (BUY_SHARE_TYPES.includes(ty)) { buyAmount += amt; buyCount += cnt; }
+    else if (SELL_SHARE_TYPES.includes(ty)) { sellAmount += amt; sellCount += cnt; }
+  });
+  return {
+    shareBuyAmount: round2(buyAmount),
+    shareSellAmount: round2(sellAmount),
+    netShareValue: round2(buyAmount - sellAmount),
+    shareCount: buyCount - sellCount,
+    buyCount, sellCount,
+    totalTxns: yearShares.length
+  };
+}
+function computeSharesAllYears() {
+  const { districtId, branchId } = APP.workarea;
+  const district = APP.districts.find(d => d.id === districtId);
+  const inScope = (s) => {
+    if (isMember()) return true;
+    if (districtId) {
+      if (s.districtId && s.districtId !== districtId) return false;
+      const cid = s.customerId || s.memberId;
+      if (cid) {
+        const c = CUSTOMER_MAP.get(cid);
+        if (c) {
+          if (district) { if (!customerMatchesDistrict(c.raw || c, district) && c.districtId !== districtId) return false; }
+          else if (c.districtId !== districtId) return false;
+        }
+      }
+    }
+    if (branchId && s.branchId && s.branchId !== branchId) return false;
+    return true;
+  };
+  const all = getAllSharesInScope().filter(s => isShareCounted(s) && inScope(s));
+  let buyAmount = 0, sellAmount = 0;
+  let netCount = 0;
+  all.forEach(s => {
+    const ty = String(s.type || '').toLowerCase();
+    const amt = getShareAmount(s);
+    const cnt = getShareCount(s);
+    if (BUY_SHARE_TYPES.includes(ty)) { buyAmount += amt; netCount += cnt; }
+    else if (SELL_SHARE_TYPES.includes(ty)) { sellAmount += amt; netCount -= cnt; }
+  });
+  return {
+    shareBuyAmount: round2(buyAmount),
+    shareSellAmount: round2(sellAmount),
+    netShareValue: round2(buyAmount - sellAmount),
+    shareCount: netCount,
+    totalTxns: all.length
+  };
+}
 
-  // Render with whatever we have — every renderer tolerates empty arrays
+function computeYearNumbers() {
+  const y = APP.currentYear;
+  const savingsY = filterWorkareaTxns(APP.txn.savings).filter(s => isInYear(s.date||s.createdAt, y) && isSavingsCounted(s));
+  const grossSavings = savingsY.reduce((s,x) => s + num(x.amount), 0);
+  const withdrawalsY = filterWorkareaTxns(APP.txn.withdrawals).filter(w => isInYear(w.date||w.createdAt, y) && isWithdrawalCounted(w));
+  const totalWithdrawals = withdrawalsY.reduce((s,x) => s + num(x.amount), 0);
+  const leavingY = filterWorkareaTxns(APP.txn.leaving).filter(w => isInYear(w.date||w.createdAt, y) && isWithdrawalCounted(w));
+  const totalLeaving = leavingY.reduce((s,x) => s + num(x.amount), 0);
+  const penaltiesY = filterWorkareaTxns(APP.txn.penalties).filter(p => {
+    if (!isPenaltyPaid(p)) return false;
+    const w = toDateSafe(p.paidAt||p.approvedAt||p.date||p.createdAt);
+    return w && w.getFullYear() === y;
+  });
+  const totalPenalties = penaltiesY.reduce((s,p) => s + num(p.amount), 0);
+  const penFromSav = penaltiesY.filter(isPenaltyPaidFromSavings).reduce((s,p) => s + num(p.amount), 0);
+  const penExternal = totalPenalties - penFromSav;
+  const repaymentsY = filterWorkareaTxns(APP.txn.repayments).filter(r => isInYear(r.date||r.createdAt, y) && isRepaymentCounted(r));
+  const totalRepayments = repaymentsY.reduce((s,x) => s + num(x.amount), 0);
+  let paidPrincipal = 0, paidInterest = 0;
+  repaymentsY.forEach(r => {
+    const amt = num(r.amount);
+    if (typeof r.principalPortion === 'number' && typeof r.interestPortion === 'number') {
+      paidPrincipal += num(r.principalPortion);
+      paidInterest  += num(r.interestPortion);
+      return;
+    }
+    const loan = LOANS_BY_ID.get(r.loanId);
+    if (loan) { const sp = splitRepayment(amt, loan); paidPrincipal += sp.principal; paidInterest += sp.interest; }
+    else { paidPrincipal += amt; }
+  });
+  paidPrincipal = round2(paidPrincipal);
+  paidInterest  = round2(paidInterest);
+  const loansY = filterWorkareaTxns(APP.txn.loans).filter(l => isInYear(l.date||l.createdAt, y));
+  const totalLoansIssued = loansY.reduce((s,l) => s + num(l.amount), 0);
+  const divY = filterWorkareaTxns(APP.txn.dividends).filter(d => isDividendPaid(d) && dividendMatchesYear(d, y));
+  let memberDivGross = 0, memberDivNet = 0, memberDivTax = 0;
+  divY.forEach(x => {
+    const g = num(x.grossAmount != null ? x.grossAmount : (x.netAmount != null ? x.netAmount : x.amount));
+    const t = num(x.taxAmount || 0);
+    const n = num(x.netAmount != null ? x.netAmount : g);
+    memberDivGross += g; memberDivTax += t; memberDivNet += n;
+  });
+  memberDivGross = round2(memberDivGross);
+  memberDivNet   = round2(memberDivNet);
+  memberDivTax   = round2(memberDivTax);
+  const scY = filterWorkareaTxns(APP.txn.saccoCapital).filter(s => isSaccoCapitalCounted(s) && saccoCapitalMatchesYear(s, y));
+  const totalSaccoCapital = round2(scY.reduce((s,x) => s + num(x.amount), 0));
+  const svcY = filterWorkareaTxns(APP.txn.serviceWithdrawals).filter(s => isInYear(s.date||s.createdAt, y)).filter(isServiceWithdrawalCounted);
+  const totalSvc = svcY.reduce((s,x) => s + num(x.amount), 0);
+  const SHR = computeSharesYearNumbers(y);
+  const netShareValueY = SHR.netShareValue;
+  const shareBuyAmount = SHR.shareBuyAmount;
+  const shareCount = SHR.shareCount;
+  const incomeY = filterWorkareaTxns(APP.txn.profitIncome).filter(p => isInYear(p.date||p.createdAt, y));
+  const regFee = incomeY.filter(isSavingsCounted).filter(p => isRegistrationFeeIncome(p.incomeType)).reduce((s,p) => s + num(p.amount), 0);
+  const otherIncome = incomeY.filter(isSavingsCounted).filter(p => !isRegistrationFeeIncome(p.incomeType)).reduce((s,p) => s + num(p.amount), 0);
+  const grossProfitY = round2(regFee + otherIncome + paidInterest + totalPenalties);
+  const totalDistributedY = round2(memberDivGross + totalSaccoCapital);
+  const netProfitY = Math.max(0, round2(grossProfitY - totalDistributedY));
+  const netSavingY = round2(grossSavings - totalWithdrawals - penFromSav - totalLeaving);
+  const netSavingWithDivY = round2(netSavingY + memberDivNet);
+  const currentBalance = round2(netSavingWithDivY + netProfitY + netShareValueY + totalSaccoCapital - totalSvc);
+  const loansAll = filterWorkareaTxns(APP.txn.loans);
+  const totalLoansEver = loansAll.reduce((s,l) => s + num(l.amount), 0);
+  let totalPrincipalRepaid = 0;
+  filterWorkareaTxns(APP.txn.repayments).forEach(r => {
+    const amt = num(r.amount);
+    if (typeof r.principalPortion === 'number') { totalPrincipalRepaid += num(r.principalPortion); return; }
+    const loan = LOANS_BY_ID.get(r.loanId);
+    if (!loan) { totalPrincipalRepaid += amt; return; }
+    totalPrincipalRepaid += splitRepayment(amt, loan).principal;
+  });
+  const loansOutstanding = Math.max(0, round2(totalLoansEver - totalPrincipalRepaid));
+  const wc = applyWorkareaToAllCustomers();
+  const totalCustomerShares = wc.reduce((s,c) => s + num(c.shares), 0) || shareCount;
+  return {
+    grossSavings, totalWithdrawals, totalLeaving, totalRepayments, totalLoansIssued,
+    totalDividends: memberDivGross, memberDivGross, memberDivNet, memberDivTax,
+    totalSaccoCapital, totalSvc,
+    paidPrincipal, paidInterest, netSavingY, netSavingWithDivY, netProfitY, currentBalance,
+    totalPenalties, penFromSav, penExternal, regFee, otherIncome,
+    netShareValueY, shareBuyAmount, shareCount, loansOutstanding,
+    totalCustomerShares, grossProfitY, totalDistributedY
+  };
+}
+
+function computeAllYearNumbers() {
+  const savingsAll = filterWorkareaTxns(APP.txn.savings).filter(isSavingsCounted);
+  const totalSavings = savingsAll.reduce((s,x) => s + num(x.amount), 0);
+  const withdrawalsAll = filterWorkareaTxns(APP.txn.withdrawals).filter(isWithdrawalCounted);
+  const totalWithdrawals = withdrawalsAll.reduce((s,x) => s + num(x.amount), 0);
+  const leavingAll = filterWorkareaTxns(APP.txn.leaving).filter(isWithdrawalCounted);
+  const totalLeaving = leavingAll.reduce((s,x) => s + num(x.amount), 0);
+  const SHR = computeSharesAllYears();
+  const netShareValueAll = SHR.netShareValue;
+  const shareBuyAll = SHR.shareBuyAmount;
+  const penFromSavAll = filterWorkareaTxns(APP.txn.penalties).filter(isPenaltyPaid).filter(isPenaltyPaidFromSavings).reduce((s,p) => s + num(p.amount), 0);
+  const netSavingAll = round2(totalSavings - totalWithdrawals - totalLeaving - penFromSavAll);
+  let interestAll = 0;
+  filterWorkareaTxns(APP.txn.repayments).filter(isRepaymentCounted).forEach(r => {
+    if (typeof r.interestPortion === 'number') { interestAll += num(r.interestPortion); return; }
+    const loan = LOANS_BY_ID.get(r.loanId);
+    if (!loan) return;
+    interestAll += splitRepayment(num(r.amount), loan).interest;
+  });
+  interestAll = round2(interestAll);
+  const incomeAll = filterWorkareaTxns(APP.txn.profitIncome).filter(isSavingsCounted);
+  const regFeeAll = incomeAll.filter(p => isRegistrationFeeIncome(p.incomeType)).reduce((s,p) => s + num(p.amount), 0);
+  const otherIncomeAll = incomeAll.filter(p => !isRegistrationFeeIncome(p.incomeType)).reduce((s,p) => s + num(p.amount), 0);
+  const penaltiesAll = filterWorkareaTxns(APP.txn.penalties).filter(isPenaltyPaid).reduce((s,p) => s + num(p.amount), 0);
+  const svcAll = filterWorkareaTxns(APP.txn.serviceWithdrawals).filter(isServiceWithdrawalCounted).reduce((s,x) => s + num(x.amount), 0);
+  const divAll = filterWorkareaTxns(APP.txn.dividends).filter(isDividendPaid);
+  let memberDivGrossAll = 0, memberDivNetAll = 0;
+  divAll.forEach(x => {
+    const g = num(x.grossAmount != null ? x.grossAmount : (x.netAmount != null ? x.netAmount : x.amount));
+    const n = num(x.netAmount != null ? x.netAmount : g);
+    memberDivGrossAll += g;
+    memberDivNetAll += n;
+  });
+  memberDivGrossAll = round2(memberDivGrossAll);
+  memberDivNetAll   = round2(memberDivNetAll);
+
+  const saccoCapitalAllGross = round2(filterWorkareaTxns(APP.txn.saccoCapital).filter(isSaccoCapitalCounted).reduce((s,x) => s + num(x.amount), 0));
+  const saccoCapitalAll = Math.max(0, round2(saccoCapitalAllGross - svcAll));
+
+  const grossProfitAll = round2(regFeeAll + otherIncomeAll + interestAll + penaltiesAll);
+  const totalDistributedAll = round2(memberDivGrossAll + saccoCapitalAllGross);
+  const netProfitAll = Math.max(0, round2(grossProfitAll - totalDistributedAll));
+  const netSavingWithDivAll = round2(netSavingAll + memberDivNetAll);
+  const totalBalanceAll = round2(netSavingWithDivAll + netProfitAll + netShareValueAll + saccoCapitalAll);
+  return {
+    netSavingAll, netSavingWithDivAll, netProfitAll, netShareValueAll, totalBalanceAll,
+    shareBuyAll, shareCountAll: SHR.shareCount, svcAll,
+    dividendsGrossAll: memberDivGrossAll, dividendsNetAll: memberDivNetAll,
+    saccoCapitalAll, saccoCapitalAllGross, grossProfitAll, totalDistributedAll
+  };
+}
+
+function renderStatsValues() {
+  const Y = computeYearNumbers();
+  const A = computeAllYearNumbers();
+  const wc = applyWorkareaToAllCustomers();
+  if (isMember()) {
+    const savingsVal = num(S.savingsBalance) || A.netSavingWithDivAll || 0;
+    const sharesVal  = num(S.shares) || A.shareCountAll || 0;
+    setStat('s-m-savings', moneyFull(savingsVal));
+    setStat('s-m-shares',  fmtCount(sharesVal));
+    setStat('s-m-loans',   moneyFull(filterWorkareaTxns(APP.txn.loans).filter(l => String(l.status||'').toLowerCase() === 'active').reduce((s,l) => s + num(l.balance != null ? l.balance : l.amount), 0)));
+    setStat('s-m-pending', fmtCount(filterWorkareaTxns(APP.txn.pendingLoans).length));
+  } else {
+    const ds = scopeDistricts();
+    setStat('s-districts', fmtCount(ds.length));
+    setStat('s-branches',  fmtCount(filterWorkarea(APP.branches).length));
+    setStat('s-customers', fmtCount(wc.length));
+  }
+  if (isMember()) {
+    setStat('s-grossSav',   moneyFull(Y.grossSavings));
+    setStat('s-netSav',     moneyFull(Y.netSavingWithDivY));
+    setStat('s-loansIssued',moneyFull(Y.totalLoansIssued));
+    setStat('s-repayments', moneyFull(Y.totalRepayments));
+    setStat('s-repay-principal', moneyFull(Y.paidPrincipal));
+    setStat('s-repay-interest',  moneyFull(Y.paidInterest));
+    setStat('s-shareVal',     moneyFull(Y.netShareValueY));
+    setStat('s-share-count',  fmtCount(Y.shareCount));
+    setStat('s-share-amount', moneyFull(Y.shareBuyAmount));
+  } else {
+    setStat('s-grossSav',    moneyFull(Y.grossSavings));
+    setStat('s-withdraw',    moneyFull(Y.totalWithdrawals));
+    setStat('s-netSav',      moneyFull(Y.netSavingWithDivY));
+    setStat('s-loansIssued', moneyFull(Y.totalLoansIssued));
+    setStat('s-repayments',  moneyFull(Y.totalRepayments));
+    setStat('s-penalties',   moneyFull(Y.totalPenalties));
+    setStat('s-saccoCapY',   moneyFull(Y.totalSaccoCapital));
+    setStat('s-netProfit',   moneyFull(Y.netProfitY));
+    setStat('s-curBalance',  moneyFull(Y.currentBalance));
+    setStat('s-repay-principal', moneyFull(Y.paidPrincipal));
+    setStat('s-repay-interest',  moneyFull(Y.paidInterest));
+    setStat('s-pen-fromSav',  moneyFull(Y.penFromSav));
+    setStat('s-pen-external', moneyFull(Y.penExternal));
+    setStat('s-shareVal',     moneyFull(Y.netShareValueY));
+    setStat('s-share-count',  fmtCount(Y.shareCount));
+    setStat('s-share-amount', moneyFull(Y.shareBuyAmount));
+
+    setHint('s-netSav',
+      `<span style="font-family:ui-monospace,monospace;font-size:10.5px">` +
+      `Gross ${esc(money(Y.grossSavings))} + Div(net) ${esc(money(Y.memberDivNet))} − W ${esc(money(Y.totalWithdrawals))} − Pen ${esc(money(Y.penFromSav))} − Leave ${esc(money(Y.totalLeaving))}` +
+      `</span>`);
+
+    const scY = filterWorkareaTxns(APP.txn.saccoCapital).filter(s => isSaccoCapitalCounted(s) && saccoCapitalMatchesYear(s, APP.currentYear));
+    const scRefs = [...new Set(scY.map(s => s.batchId || s.fiscalYear || '?'))].slice(0, 3);
+    setHint('s-saccoCapY',
+      scRefs.length
+        ? `<span style="font-family:ui-monospace,monospace;font-size:10.5px">From: ${esc(scRefs.join(', '))}</span>`
+        : `<span style="font-family:ui-monospace,monospace;font-size:10.5px">No SACCO capital allocated this year</span>`);
+
+    setHint('s-netProfit',
+      `<span style="font-family:ui-monospace,monospace;font-size:10.5px">` +
+      `Gross ${esc(money(Y.grossProfitY))} − Mem ${esc(money(Y.memberDivGross))} − SACCO ${esc(money(Y.totalSaccoCapital))}` +
+      (Y.memberDivTax > 0 ? ` (tax ${esc(money(Y.memberDivTax))} withheld)` : '') +
+      `</span>`);
+
+    setHint('s-curBalance',
+      `<span style="font-family:ui-monospace,monospace;font-size:10.5px">` +
+      `NetSave ${esc(money(Y.netSavingWithDivY))} + NetProfit ${esc(money(Y.netProfitY))} + Share ${esc(money(Y.netShareValueY))} + SACCO ${esc(money(Y.totalSaccoCapital))} − Svc ${esc(money(Y.totalSvc))}` +
+      `</span>`);
+  }
+  if (!isMember()) {
+    setStat('s-netProfitAll',   moneyFull(A.netProfitAll));
+    setStat('s-saccoCapAll',    moneyFull(A.saccoCapitalAll));
+    setStat('s-balanceAll',     moneyFull(A.totalBalanceAll));
+    setStat('s-divPaid',        moneyFull(A.dividendsGrossAll));
+    setStat('s-netShareVal',    moneyFull(A.netShareValueAll));
+    setStat('s-netShare-count', fmtCount(A.shareCountAll));
+    setStat('s-netShare-buy',   moneyFull(A.shareBuyAll));
+
+    setHint('s-saccoCapAll',
+      `<span style="font-family:ui-monospace,monospace;font-size:10.5px">` +
+      `Gross ${esc(money(A.saccoCapitalAllGross))} − Svc ${esc(money(A.svcAll))} = ${esc(money(A.saccoCapitalAll))}` +
+      `</span>`);
+
+    setHint('s-balanceAll',
+      `<span style="font-family:ui-monospace,monospace;font-size:10.5px">` +
+      `NetSave ${esc(money(A.netSavingWithDivAll))} + NetProfit ${esc(money(A.netProfitAll))} + Share ${esc(money(A.netShareValueAll))} + SACCO ${esc(money(A.saccoCapitalAll))}` +
+      `</span>`);
+  }
+  fillDistrictChips();
+}
+
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function monthlySum(list, year) {
+  const out = new Array(12).fill(0);
+  list.forEach(x => {
+    const d = toDateSafe(x.date || x.createdAt);
+    if (!d || d.getFullYear() !== year) return;
+    out[d.getMonth()] += num(x.amount);
+  });
+  return out;
+}
+function monthlySumShare(shares, year, type) {
+  const out = new Array(12).fill(0);
+  shares.forEach(s => {
+    const d = toDateSafe(s.date || s.createdAt || s.approvedAt);
+    if (!d || d.getFullYear() !== year) return;
+    const ty = String(s.type || '').toLowerCase();
+    const amt = getShareAmount(s);
+    const isBuy  = BUY_SHARE_TYPES.includes(ty);
+    const isSell = SELL_SHARE_TYPES.includes(ty);
+    if (type === 'net') out[d.getMonth()] += (isBuy ? amt : 0) - (isSell ? amt : 0);
+    else if (type === 'buy' && isBuy) out[d.getMonth()] += amt;
+  });
+  return out;
+}
+function renderChartPair() {
+  const y = APP.currentYear;
+  const savingsM = monthlySum(filterWorkareaTxns(APP.txn.savings).filter(isSavingsCounted), y);
+  const loansM   = monthlySum(filterWorkareaTxns(APP.txn.loans), y);
+  const repayM   = monthlySum(filterWorkareaTxns(APP.txn.repayments).filter(isRepaymentCounted), y);
+  drawGroupedBars(document.getElementById('chart-savings'), MONTHS, [
+    { values:savingsM, cls:'chart__bar--primary' },
+    { values:loansM,   cls:'chart__bar--secondary' }
+  ]);
+  const totSav = savingsM.reduce((s,x) => s + x, 0);
+  const tag1 = document.getElementById('tag-savings');
+  if (tag1) { tag1.className = totSav > 0 ? 'tag tag--green' : 'tag tag--gray'; tag1.textContent = totSav > 0 ? money(totSav) : t('noData'); }
+  drawGroupedBars(document.getElementById('chart-repay'), MONTHS, [
+    { values:loansM, cls:'chart__bar--gold' },
+    { values:repayM, cls:'chart__bar--secondary' }
+  ]);
+  const totRep = repayM.reduce((s,x) => s + x, 0);
+  const tag2 = document.getElementById('tag-repay');
+  if (tag2) { tag2.className = totRep > 0 ? 'tag tag--green' : 'tag tag--gray'; tag2.textContent = totRep > 0 ? money(totRep) : t('noData'); }
+}
+function renderShareChart() {
+  const y = APP.currentYear;
+  const { districtId, branchId } = APP.workarea;
+  const district = APP.districts.find(d => d.id === districtId);
+  const inScope = (s) => {
+    if (isMember()) return true;
+    if (districtId) {
+      if (s.districtId && s.districtId !== districtId) return false;
+      const cid = s.customerId || s.memberId;
+      if (cid) {
+        const c = CUSTOMER_MAP.get(cid);
+        if (c) {
+          if (district) { if (!customerMatchesDistrict(c.raw || c, district) && c.districtId !== districtId) return false; }
+          else if (c.districtId !== districtId) return false;
+        }
+      }
+    }
+    if (branchId && s.branchId && s.branchId !== branchId) return false;
+    return true;
+  };
+  const allShares = getAllSharesInScope().filter(s => isShareCounted(s) && inScope(s));
+  const buyM = monthlySumShare(allShares, y, 'buy');
+  const netM = monthlySumShare(allShares, y, 'net');
+  drawGroupedBars(document.getElementById('chart-shares'), MONTHS, [
+    { values:buyM, cls:'chart__bar--violet' },
+    { values:netM, cls:'chart__bar--primary' }
+  ]);
+  const totBuy = buyM.reduce((s,x) => s + x, 0);
+  const tag3 = document.getElementById('tag-share');
+  if (tag3) { tag3.className = totBuy > 0 ? 'tag tag--green' : 'tag tag--gray'; tag3.textContent = totBuy > 0 ? money(totBuy) : t('noData'); }
+}
+function drawGroupedBars(container, labels, series) {
+  if (!container) return;
+  const max = Math.max(...series.flatMap(s => s.values.map(v => Math.abs(v))), 1);
+  const any = series.some(s => s.values.some(v => v > 0));
+  if (!any) { container.innerHTML = `<div class="chart-empty">${esc(t('noDataYet'))}</div>`; return; }
+  let html = '';
+  for (let i = 0; i < labels.length; i++) {
+    html += '<div class="chart__group">';
+    for (const s of series) {
+      const v = Math.max(0, s.values[i] || 0);
+      const pct = Math.max(2, Math.round((v/max) * 100));
+      html += `<div class="chart__bar ${s.cls}" style="height:${pct}%" title="${esc(money(v))}"></div>`;
+    }
+    html += `<span class="chart__label">${esc(labels[i])}</span></div>`;
+  }
+  container.innerHTML = html;
+}
+
+const MAX_ACTIVITY = 10;
+function renderActivity() {
+  const host = document.getElementById('activity');
+  const countEl = document.getElementById('activity-count');
+  if (!host) return;
+  const y = APP.currentYear;
+  const recent = filterWorkareaTxns(APP.txn.recent).filter(x => isInYear(x.date || x.createdAt, y)).slice(0, 40);
+  const events = [];
+  recent.forEach(x => {
+    const ty = String(x.type || '').toLowerCase();
+    const amt = num(x.amount);
+    const name = customerNameOf(x);
+    let action = '', icon = 'fa-file-text', color = 'blue';
+
+    if (ty === 'savings' || ty === 'deposit') { action = moneyFull(amt) + ' ' + t('savingsDeposit'); icon='fa-piggy-bank'; color='green'; }
+    else if (ty === 'withdrawal' || ty === 'individual_withdrawal' || ty === 'leaving_withdrawal') { action = moneyFull(amt) + ' ' + t('withdrawalTxt'); icon='fa-arrow-up'; color='red'; }
+    else if (ty === 'repayment' || ty === 'loan_repayment') {
+      const loan = LOANS_BY_ID.get(x.loanId);
+      const sp = loan ? splitRepayment(amt, loan) : { principal: amt, interest: 0 };
+      action = moneyFull(amt) + ' ' + t('repaymentTxt') + ' (P ' + money(sp.principal) + ' · I ' + money(sp.interest) + ')';
+      icon='fa-undo-alt'; color='teal';
+    }
+    else if (ty === 'loan') { action = moneyFull(amt) + ' ' + t('loanIssued'); icon='fa-wallet'; color='blue'; }
+    else if (ty === 'profit_income') {
+      const incLabel = x.incomeType || 'Income';
+      const saccoTag = x.isSaccoIncome ? ' (' + t('saccoIncomeTag') + ')' : '';
+      action = moneyFull(amt) + ' · ' + incLabel + saccoTag;
+      icon = 'fa-vault'; color = 'teal';
+      if (!x.customerId && !x.isSaccoIncome) x.isSaccoIncome = true;
+    }
+    else if (ty === 'dividend') {
+      const netAmt = x.netAmount != null ? x.netAmount : amt;
+      action = moneyFull(netAmt) + ' ' + t('dividendTxt');
+      icon='fa-gift'; color='gold';
+    }
+    else if (ty === 'sacco_capital') { action = moneyFull(amt) + ' ' + t('saccoCapitalTxt') + ' (' + t('retainedProfitTxt') + ')'; icon='fa-building-columns'; color='violet'; }
+    else if (BUY_SHARE_TYPES.includes(ty)) { action = moneyFull(getShareAmount(x)) + ' ' + (isSharePaidFromSavings(x) ? t('shareBuySavings') : t('shareBuyCash')); icon='fa-chart-pie'; color='violet'; }
+    else if (SELL_SHARE_TYPES.includes(ty)) { action = moneyFull(getShareAmount(x)) + ' ' + t('shareSell'); icon='fa-arrow-up'; color='pink'; }
+    else if (ty === 'penalty') { action = moneyFull(amt) + ' ' + t('penaltyTxt'); icon='fa-exclamation-triangle'; color='orange'; }
+    else if (ty === 'service_withdrawal') { action = moneyFull(amt) + ' ' + t('serviceWithdrawal'); icon='fa-arrow-up'; color='orange'; }
+    else return;
+
+    const isSaccoIncome = ty === 'profit_income' && !x.customerId;
+    const isSaccoCap = ty === 'sacco_capital';
+    const displayName = isSaccoIncome ? t('saccoIncome')
+                      : isSaccoCap ? t('saccoCapitalYear')
+                      : name;
+
+    events.push({ name: displayName, action, icon, color, at: x.createdAt || x.date });
+  });
+
+  filterWorkareaTxns(APP.txn.loans)
+    .filter(l => isInYear(l.date || l.createdAt || l.disbursementDate, y))
+    .slice(0, 20)
+    .forEach(l => {
+      events.push({
+        name: customerNameOf(l),
+        action: moneyFull(l.amount) + ' ' + t('loanIssued') + (l.status ? ' · ' + String(l.status) : ''),
+        icon:'fa-wallet', color:'blue',
+        at: l.createdAt || l.disbursementDate || l.date
+      });
+    });
+
+  APP.shareRecords
+    .filter(s => isInYear(s.date || s.createdAt || s.approvedAt, y))
+    .slice(0, 20)
+    .forEach(s => {
+      const ty = String(s.type || '').toLowerCase();
+      const amt = getShareAmount(s);
+      const name = customerNameOf(s);
+      let action = '', color = 'violet';
+      if (BUY_SHARE_TYPES.includes(ty) || !ty) { action = moneyFull(amt) + ' ' + t('shareBuy'); }
+      else if (SELL_SHARE_TYPES.includes(ty)) { action = moneyFull(amt) + ' ' + t('shareSell'); color = 'pink'; }
+      else return;
+      events.push({ name, action, icon:'fa-chart-pie', color, at: s.createdAt || s.date || s.approvedAt });
+    });
+
+  applyWorkareaToAllCustomers()
+    .filter(c => isInYear(c.createdAt, y))
+    .sort((a,b) => (toDateSafe(b.createdAt)?.getTime() || 0) - (toDateSafe(a.createdAt)?.getTime() || 0))
+    .slice(0, 3).forEach(c => {
+      events.push({
+        name: c.fullName || c.name || '—',
+        action: t('newCustomer') + (c.branchName ? ' · ' + c.branchName : ''),
+        icon:'fa-user-plus', color:'blue', at: c.createdAt
+      });
+    });
+
+  events.sort((a,b) => (toDateSafe(b.at)?.getTime() || 0) - (toDateSafe(a.at)?.getTime() || 0));
+  const top = events.slice(0, MAX_ACTIVITY);
+  if (!top.length) {
+    host.innerHTML = `<li class="list-empty"><i class="fas fa-inbox"></i><div>${esc(t('noActivity'))}</div></li>`;
+    if (countEl) countEl.textContent = '0';
+    return;
+  }
+  const cls = {green:'list__avatar--green', red:'list__avatar--red', gold:'list__avatar--gold',
+               blue:'list__avatar--blue', violet:'list__avatar--violet', teal:'list__avatar--teal', pink:'list__avatar--pink', orange:'list__avatar--gold'};
+  host.innerHTML = top.map(e => `
+    <li class="list__item">
+      <div class="list__avatar ${cls[e.color] || ''}">${esc(initials(e.name))}</div>
+      <div class="list__main">
+        <div class="list__title">${esc(e.name)}</div>
+        <div class="list__meta">${esc(e.action)}</div>
+      </div>
+      <span class="tag tag--gray">${esc(timeAgo(e.at))}</span>
+    </li>
+  `).join('');
+  if (countEl) countEl.textContent = String(top.length);
+}
+
+function renderQuickActions() {
+  const host = document.getElementById('quick-actions');
+  if (!host) return;
+  const a = [];
+  if (isSuper()) {
+    a.push({k:'districts',h:'districts.html',i:'fa-map-marked-alt',c:'violet'});
+    a.push({k:'branches',h:'branches.html',i:'fa-code-branch',c:'blue'});
+    a.push({k:'customers',h:'customers.html',i:'fa-users',c:'green'});
+    a.push({k:'savings',h:'savings.html',i:'fa-piggy-bank',c:'green'});
+    a.push({k:'loans',h:'loans.html',i:'fa-wallet',c:'red'});
+    a.push({k:'repayments',h:'repayments.html',i:'fa-undo-alt',c:'teal'});
+    a.push({k:'deposits',h:'deposits.html',i:'fa-vault',c:'green'});
+    a.push({k:'withdrawals',h:'withdrawals.html',i:'fa-arrow-up',c:'red'});
+    a.push({k:'shares',h:'share.html',i:'fa-chart-pie',c:'violet'});
+    a.push({k:'penalties',h:'penalties.html',i:'fa-exclamation-triangle',c:'orange'});
+    a.push({k:'dividends',h:'dividends.html',i:'fa-gift',c:'gold'});
+    a.push({k:'reports',h:'reports.html',i:'fa-chart-bar',c:'indigo'});
+    a.push({k:'audit',h:'audit.html',i:'fa-clipboard-list',c:'pink'});
+  } else if (isDistrict()) {
+    a.push({k:'branches',h:'branches.html',i:'fa-code-branch',c:'blue'});
+    a.push({k:'customers',h:'customers.html',i:'fa-users',c:'green'});
+    a.push({k:'savings',h:'savings.html',i:'fa-piggy-bank',c:'green'});
+    a.push({k:'loans',h:'loans.html',i:'fa-wallet',c:'red'});
+    a.push({k:'repayments',h:'repayments.html',i:'fa-undo-alt',c:'teal'});
+    a.push({k:'deposits',h:'deposits.html',i:'fa-vault',c:'green'});
+    a.push({k:'withdrawals',h:'withdrawals.html',i:'fa-arrow-up',c:'red'});
+    a.push({k:'shares',h:'share.html',i:'fa-chart-pie',c:'violet'});
+    a.push({k:'penalties',h:'penalties.html',i:'fa-exclamation-triangle',c:'orange'});
+    a.push({k:'dividends',h:'dividends.html',i:'fa-gift',c:'gold'});
+    a.push({k:'reports',h:'reports.html',i:'fa-chart-bar',c:'indigo'});
+  } else if (isManager()) {
+    a.push({k:'customers',h:'customers.html',i:'fa-users',c:'green'});
+    a.push({k:'savings',h:'savings.html',i:'fa-piggy-bank',c:'green'});
+    a.push({k:'loans',h:'loans.html',i:'fa-wallet',c:'red'});
+    a.push({k:'repayments',h:'repayments.html',i:'fa-undo-alt',c:'teal'});
+    a.push({k:'deposits',h:'deposits.html',i:'fa-vault',c:'green'});
+    a.push({k:'withdrawals',h:'withdrawals.html',i:'fa-arrow-up',c:'red'});
+    a.push({k:'penalties',h:'penalties.html',i:'fa-exclamation-triangle',c:'orange'});
+    a.push({k:'shares',h:'share.html',i:'fa-chart-pie',c:'violet'});
+    a.push({k:'reports',h:'reports.html',i:'fa-chart-bar',c:'indigo'});
+  } else if (isCashier()) {
+    a.push({k:'customers',h:'customers.html',i:'fa-user-plus',c:'green'});
+    a.push({k:'savings',h:'savings.html',i:'fa-piggy-bank',c:'green'});
+    a.push({k:'loans',h:'loans.html',i:'fa-wallet',c:'red'});
+    a.push({k:'repayments',h:'repayments.html',i:'fa-undo-alt',c:'teal'});
+    a.push({k:'deposits',h:'deposits.html',i:'fa-vault',c:'green'});
+    a.push({k:'withdrawals',h:'withdrawals.html',i:'fa-arrow-up',c:'red'});
+    a.push({k:'shares',h:'share.html',i:'fa-chart-pie',c:'violet'});
+  } else if (isAuditor()) {
+    a.push({k:'reports',h:'reports.html',i:'fa-chart-bar',c:'indigo'});
+    a.push({k:'audit',h:'audit.html',i:'fa-clipboard-list',c:'pink'});
+    a.push({k:'customers',h:'customers.html',i:'fa-users',c:'blue'});
+    a.push({k:'savings',h:'savings.html',i:'fa-piggy-bank',c:'green'});
+    a.push({k:'loans',h:'loans.html',i:'fa-wallet',c:'red'});
+    a.push({k:'withdrawals',h:'withdrawals.html',i:'fa-arrow-up',c:'red'});
+    a.push({k:'repayments',h:'repayments.html',i:'fa-undo-alt',c:'teal'});
+    a.push({k:'deposits',h:'deposits.html',i:'fa-vault',c:'green'});
+    a.push({k:'penalties',h:'penalties.html',i:'fa-exclamation-triangle',c:'orange'});
+    a.push({k:'shares',h:'share.html',i:'fa-chart-pie',c:'violet'});
+    a.push({k:'dividends',h:'dividends.html',i:'fa-gift',c:'gold'});
+  } else if (isMember()) {
+    a.push({k:'savings',h:'savings.html',i:'fa-piggy-bank',c:'green'});
+    a.push({k:'loans',h:'loans.html',i:'fa-wallet',c:'red'});
+    a.push({k:'shares',h:'share.html',i:'fa-chart-pie',c:'violet'});
+    a.push({k:'reports',h:'reports.html',i:'fa-chart-bar',c:'indigo'});
+  }
+  host.innerHTML = a.map(x => `
+    <a class="quick__item" href="${x.h}">
+      <span class="quick__icon quick__icon--${x.c}"><i class="fas ${x.i}"></i></span>
+      <span class="quick__label">${esc(t(x.k))}</span>
+    </a>`).join('');
+}
+
+const PENDING_CATEGORY_URL = {
+  loans: 'loans.html',
+  savings: 'savings.html',
+  repayments: 'repayments.html',
+  withdrawals: 'withdrawals.html',
+  leaving: 'withdrawals.html',
+  shares: 'share.html',
+  dividends: 'dividends.html',
+  penalties: 'penalties.html',
+  serviceWithdrawals: 'withdrawals.html',
+  customers: 'customers.html'
+};
+function isPendingStatus(x) {
+  if (!x) return false;
+  return PENDING_STATUSES.includes(String(x.status || '').toLowerCase());
+}
+function getPendingItems() {
+  const items = [];
+  const seen = new Set();
+  const push = (list, category, labelKey, icon, color) => {
+    (list || []).forEach(x => {
+      if (!isPendingStatus(x)) return;
+      const id = x.id;
+      const key = category + ':' + (id || (x.customerId + '|' + (x.amount || 0) + '|' + (x.date || x.createdAt || '')));
+      if (seen.has(key)) return;
+      seen.add(key);
+      items.push({
+        category, labelKey, icon, color,
+        amount: num(x.amount || x.principal || 0),
+        name: customerNameOf(x),
+        at: x.createdAt || x.date || x.submittedAt || x.requestDate || x.approvedAt,
+        purpose: String(x.purpose || x.note || x.description || x.remarks || '').trim()
+      });
+    });
+  };
+  push(filterWorkareaTxns(APP.txn.loans),               'loans',              'loans',              'fa-wallet',              'blue');
+  push(filterWorkareaTxns(APP.txn.savings),             'savings',            'savings',            'fa-piggy-bank',          'green');
+  push(filterWorkareaTxns(APP.txn.repayments),          'repayments',         'repayments',         'fa-undo-alt',            'teal');
+  push(filterWorkareaTxns(APP.txn.withdrawals),         'withdrawals',        'withdrawals',        'fa-arrow-up',            'red');
+  push(filterWorkareaTxns(APP.txn.leaving),             'leaving',            'withdrawals',        'fa-sign-out-alt',        'red');
+  push(filterWorkareaTxns(APP.txn.shares),              'shares',             'shares',             'fa-chart-pie',           'violet');
+  push(filterWorkareaTxns(APP.txn.dividends),           'dividends',          'dividends',          'fa-gift',                'gold');
+  push(filterWorkareaTxns(APP.txn.penalties),           'penalties',          'penalties',          'fa-exclamation-triangle','orange');
+  push(filterWorkareaTxns(APP.txn.serviceWithdrawals),  'serviceWithdrawals', 'serviceWithdrawal',  'fa-arrow-up',            'orange');
+
+  (applyWorkareaToAllCustomers() || []).forEach(c => {
+    if (!isPendingStatus(c)) return;
+    const id = c.id;
+    const key = 'customers:' + (id || c.customerId || c.fullName || '');
+    if (seen.has(key)) return;
+    seen.add(key);
+    items.push({
+      category: 'customers', labelKey: 'customers', icon: 'fa-user-plus', color: 'blue',
+      amount: 0,
+      name: c.fullName || c.name || [c.firstName, c.lastName].filter(Boolean).join(' ') || '—',
+      at: c.createdAt || c.submittedAt || c.registrationDate,
+      purpose: String(c.purpose || c.note || c.remarks || '').trim()
+    });
+  });
+
+  return items.sort((a, b) => (toDateSafe(b.at)?.getTime() || 0) - (toDateSafe(a.at)?.getTime() || 0));
+}
+function renderPending() {
+  const host = document.getElementById('pending');
+  if (!host) return;
+  const all = getPendingItems();
+  const countBadge = document.getElementById('pending-count');
+  if (countBadge) {
+    countBadge.className = all.length ? 'tag tag--gold' : 'tag tag--gray';
+    countBadge.textContent = String(all.length);
+  }
+  if (!all.length) {
+    host.innerHTML = `<li class="list-empty"><i class="fas fa-inbox"></i><div>${esc(t('nothingPending'))}</div></li>`;
+    return;
+  }
+  const MAX_ROWS = 12;
+  const rows = all.slice(0, MAX_ROWS);
+  const overflow = all.length - rows.length;
+  const avatarCls = {
+    blue:'list__avatar--blue', green:'list__avatar--green', teal:'list__avatar--teal',
+    red:'list__avatar--red', violet:'list__avatar--violet', gold:'list__avatar--gold',
+    orange:'list__avatar--gold', pink:'list__avatar--pink'
+  };
+  host.innerHTML = rows.map(x => {
+    const url = PENDING_CATEGORY_URL[x.category] || '#';
+    const metaParts = [];
+    if (x.amount > 0) metaParts.push(moneyFull(x.amount));
+    if (x.purpose) metaParts.push(x.purpose);
+    const meta = metaParts.length ? metaParts.join(' · ') : t(x.labelKey);
+    return `
+      <li class="list__item" style="cursor:pointer;">
+        <a href="${url}" style="display:flex;align-items:center;gap:14px;width:100%;color:inherit;text-decoration:none;margin:-13px -24px;padding:13px 24px;">
+          <div class="list__avatar ${avatarCls[x.color] || ''}"><i class="fas ${x.icon}"></i></div>
+          <div class="list__main">
+            <div class="list__title">${esc(x.name)} <span style="font-size:10.5px;color:var(--muted);font-weight:700;margin-left:4px;">· ${esc(t(x.labelKey))}</span></div>
+            <div class="list__meta">${esc(meta)}</div>
+          </div>
+          <span class="tag tag--gold">${esc(timeAgo(x.at) || t('pendingApprovals'))}</span>
+        </a>
+      </li>`;
+  }).join('') + (overflow > 0 ? `
+      <li class="list__item" style="justify-content:center;color:var(--muted);font-size:12.5px;font-weight:700;">
+        +${overflow} more pending — open the relevant page to approve
+      </li>` : '');
+}
+
+function renderPenaltyBreakdown() {
+  const host = document.getElementById('penalty-breakdown');
+  if (!host) return;
+  const y = APP.currentYear;
+  const paid = filterWorkareaTxns(APP.txn.penalties).filter(p => {
+    if (!isPenaltyPaid(p)) return false;
+    const w = toDateSafe(p.paidAt||p.approvedAt||p.date||p.createdAt);
+    return w && w.getFullYear() === y;
+  });
+  const total = paid.reduce((s,p) => s + num(p.amount), 0);
+  const fromSav = paid.filter(isPenaltyPaidFromSavings).reduce((s,p) => s + num(p.amount), 0);
+  const ext = total - fromSav;
+  const pctS = total > 0 ? Math.round((fromSav/total) * 100) : 0;
+  const pctE = total > 0 ? 100 - pctS : 0;
+  host.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div>
+        <div style="font-size:11.5px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.05em">${esc(t('totalPenaltiesPaid'))} · ${y}</div>
+        <div style="font-size:24px;font-weight:800;letter-spacing:-.6px;margin-top:4px">${esc(moneyFull(total))}</div>
+      </div>
+      <span class="tag ${total > 0 ? 'tag--green' : 'tag--gray'}">${paid.length}</span>
+    </div>
+    <div style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;margin-bottom:6px">
+        <span style="color:#128a5c">${esc(t('fromSavings'))}</span>
+        <span style="color:#128a5c">${esc(moneyFull(fromSav))} · ${pctS}%</span>
+      </div>
+      <div style="height:10px;border-radius:6px;background:var(--border-soft);overflow:hidden">
+        <div style="height:100%;width:${pctS}%;background:linear-gradient(90deg,#19a974,#34c78e);border-radius:6px"></div>
+      </div>
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;margin-bottom:6px">
+        <span style="color:#0b5cab">${esc(t('external'))}</span>
+        <span style="color:#0b5cab">${esc(moneyFull(ext))} · ${pctE}%</span>
+      </div>
+      <div style="height:10px;border-radius:6px;background:var(--border-soft);overflow:hidden">
+        <div style="height:100%;width:${pctE}%;background:linear-gradient(90deg,#0b5cab,#0e7490);border-radius:6px"></div>
+      </div>
+    </div>`;
+}
+function renderAll() {
+  populateYearSelect();
+  const wc = document.getElementById('wa-count');
+  if (wc) wc.innerHTML = `<i class="fas fa-users"></i> ${applyWorkareaToAllCustomers().length} ${esc(t('customers'))}`;
   renderStatsValues();
   if (canSeeAdminCards()) { renderMemberDividendTable(); renderSaccoCapitalTable(); }
   renderChartPair();
@@ -1921,93 +2409,418 @@ async function loadAllData() {
   updateYearLabels();
   updateYearCount();
   renderDiagnostics();
+}
+function wireMainEvents() {
+  document.getElementById('waDistrict')?.addEventListener('change', (e) => {
+    APP.workarea.districtId = e.target.value;
+    APP.workarea.branchId = '';
+    renderMain();
+  });
+  document.getElementById('waBranch')?.addEventListener('change', (e) => {
+    APP.workarea.branchId = e.target.value;
+    renderAll();
+  });
+  document.getElementById('year-select')?.addEventListener('change', (e) => {
+    APP.currentYear = Number(e.target.value);
+    renderAll();
+  });
+}
 
-  // write cache best-effort (never blocks, never throws out)
-  writeDashboardCache({
-    districts: APP.districts,
-    branches: APP.branches,
-    customers: APP.customers,
-    transactions: APP.txn.allTxns,
-    loans: APP._rawLoans || [],
-    shares: APP.shareRecords
+/* ============================================================
+   DATA APPLICATION — partial-safe merge.
+   Only overwrites a collection when the caller passes it.
+   Prevents "cache rendered → fetch failed → cards read 0".
+============================================================ */
+function applyDashboardData(partial) {
+  const districts    = partial.districts    !== undefined ? partial.districts    : APP.districts;
+  const branches     = partial.branches     !== undefined ? partial.branches     : APP.branches;
+  const customers    = partial.customers    !== undefined ? partial.customers    : APP.customers;
+  const shareRecords = partial.shareRecords !== undefined ? partial.shareRecords : APP.shareRecords;
+  const txns         = partial.txns         !== undefined ? partial.txns         : APP.txn.allTxns;
+  const loansRaw     = partial.loansRaw     !== undefined ? partial.loansRaw     : APP._rawLoans;
+
+  APP.districts = districts || [];
+  APP.branches = branches || [];
+  APP.customers = customers || [];
+  APP.shareRecords = shareRecords || [];
+  APP._rawLoans = loansRaw || null;
+
+  CUSTOMER_MAP.clear();
+  APP.customers.forEach(c => {
+    const name = c.fullName || c.name || [c.firstName, c.lastName].filter(Boolean).join(' ') || c.customerName || null;
+    const rec = { name, districtId: c.districtId || c.district || c.districtCode || '', branchId: c.branchId || '', raw: c };
+    if (c.id)          CUSTOMER_MAP.set(c.id, rec);
+    if (c.customerId)  CUSTOMER_MAP.set(c.customerId, rec);
+    if (c.memberId)    CUSTOMER_MAP.set(c.memberId, rec);
+    if (c.memberCode)  CUSTOMER_MAP.set(c.memberCode, rec);
+    if (c.customerCode)CUSTOMER_MAP.set(c.customerCode, rec);
   });
 
-  clearTimeout(safety);
-  setTimeout(hideLoaderNow, Math.max(0, 300 - (Date.now() - t0)));
+  const allTxns = txns || [];
+  APP.txn.allTxns = allTxns;
 
-  const failed = Object.keys(APP._errors);
-  if (failed.length) {
-    toast(`${failed.length} collection(s) failed — showing partial data`, 'warning');
-  }
+  const normalizedLoans = (loansRaw || []).map(l => {
+    const principal = num(l.principal) || num(l.amount);
+    const duration  = num(l.duration)  || num(l.repaymentPeriod);
+    const intType   = l.interestType || l.loanType || 'simple';
+    return { ...l, amount: principal, principal, repaymentPeriod: duration, duration,
+      loanType: intType, interestType: intType,
+      date: l.disbursementDate || l.date || l.createdAt,
+      createdAt: l.createdAt || l.disbursementDate || l.date };
+  });
+
+  const byType = (names) => APP.txn.allTxns.filter(t => names.includes(String(t.type || '').toLowerCase()));
+
+  APP.txn.savings           = byType(['savings','saving','deposit']);
+  APP.txn.loans             = [...byType(['loan']), ...normalizedLoans];
+  APP.txn.repayments        = byType(['repayment','loan_repayment']);
+  APP.txn.profitIncome      = byType(['profit_income']);
+  APP.txn.profitWithdrawal  = byType(['profit_withdrawal','dividend']);
+  APP.txn.withdrawals       = byType(['withdrawal','individual_withdrawal']);
+  APP.txn.leaving           = byType(['leaving_withdrawal']);
+  APP.txn.penalties         = byType(['penalty']);
+  APP.txn.serviceWithdrawals= byType(['service_withdrawal']);
+  APP.txn.dividends         = byType(['dividend']);
+  APP.txn.saccoCapital      = byType(['sacco_capital']);
+  APP.txn.shares            = byType([...BUY_SHARE_TYPES, ...SELL_SHARE_TYPES, ...IN_SHARE_TYPES, ...OUT_SHARE_TYPES]);
+
+  APP.txn.pendingLoans = [
+    ...APP.txn.allTxns.filter(t => String(t.type || '').toLowerCase() === 'loan' && String(t.status || '').toLowerCase() === 'pending'),
+    ...normalizedLoans.filter(l => String(l.status || '').toLowerCase() === 'pending')
+  ];
+  APP.txn.recent = APP.txn.allTxns.slice().sort((a, b) => {
+    const ta = toDateSafe(b.createdAt || b.date)?.getTime() || 0;
+    const tb = toDateSafe(a.createdAt || a.date)?.getTime() || 0;
+    return ta - tb;
+  }).slice(0, 200);
+
+  LOANS_BY_ID.clear();
+  APP.txn.loans.forEach(l => LOANS_BY_ID.set(l.id, l));
+
+  const dataYears = new Set();
+  const scan = (arr) => arr.forEach(x => {
+    const d = toDateSafe(x.date || x.createdAt || x.timestamp || x.approvedAt || x.disbursementDate);
+    if (d) dataYears.add(d.getFullYear());
+    if (x.year) dataYears.add(Number(x.year));
+  });
+  scan(APP.txn.savings); scan(APP.txn.loans); scan(APP.txn.repayments);
+  scan(APP.txn.withdrawals); scan(APP.txn.leaving); scan(APP.txn.penalties);
+  scan(APP.txn.profitIncome); scan(APP.txn.profitWithdrawal); scan(APP.txn.dividends);
+  scan(APP.txn.saccoCapital);
+  scan(APP.txn.shares); scan(APP.txn.serviceWithdrawals); scan(APP.shareRecords);
+
+  const cy = new Date().getFullYear();
+  const yearsWithData = Array.from(dataYears).filter(y => y >= 2020).sort((a, b) => b - a);
+  const merged = new Set(yearsWithData);
+  for (let i = -2; i <= 2; i++) merged.add(cy + i);
+  APP.availableYears = Array.from(merged).sort((a, b) => b - a);
+
+  if (dataYears.has(cy)) APP.currentYear = cy;
+  else if (yearsWithData.length) APP.currentYear = yearsWithData[0];
+  else APP.currentYear = cy;
+
+  APP.dataLoaded = true;
+  APP.dataLoading = false;
 }
 
-/* ============ BOOT ============ */
-async function loadProfile(uid) {
-  // 1) session cache
-  const cached = readCachedProfile();
-  if (cached && cached.uid === uid) {
-    S = cached;
-    return S;
-  }
-  // 2) dashboard cache
-  const dCache = readDashboardCache();
-  if (dCache) {
-    APP.districts = dCache.districts || [];
-    APP.branches = dCache.branches || [];
-    APP.customers = dCache.customers || [];
-    APP._rawLoans = dCache.loans || [];
-    APP.shareRecords = dCache.shares || [];
-    normalizeTransactions(dCache.transactions || []);
-    normalizeLoans(dCache.loans || []);
-  }
-  // 3) Firestore user doc
-  try {
-    const snap = await getDoc(doc(db, 'users', uid));
-    if (snap.exists()) {
-      S = { uid, ...snap.data() };
-      writeCachedProfile();
-      return S;
-    }
-  } catch (e) {
-    console.warn('[profile]', e?.code || e?.message);
-  }
-  return null;
-}
-
-function startDashboard() {
-  if (!S) { forceLogout('no-profile'); return; }
-  initWorkarea();
-  renderShell();
-  renderMain();
-  loadAllData();
-  startSessionWatcher();
-}
-
-onAuthStateChanged(auth, async (user) => {
-  if (!user) {
-    clearSession(); clearCachedProfile();
-    hideLoaderNow();
-    window.location.replace(LOGIN_URL);
-    return;
-  }
-  const sess = readSession();
-  if (sess && sess.uid && sess.uid !== user.uid) {
-    clearSession();
-  }
-  try { sessionStorage.setItem(SESSION_KEY, JSON.stringify({ uid: user.uid, minutes: DEFAULT_SESSION_MINUTES })); } catch(e){}
-
-  const profile = await loadProfile(user.uid);
-  if (!profile) { forceLogout('no-profile'); return; }
-  S = profile;
-  const savedLang = (() => { try { return localStorage.getItem(LANG_KEY) || 'en'; } catch(e){ return 'en'; } })();
-  LANG = SUPPORTED.includes(savedLang) ? savedLang : 'en';
+/* ============================================================
+   BOOT — safe-fetch, cache-first, transport-fail ≠ auth-fail.
+   Network error preserves cache & shows retry banner.
+   Only definitive auth failures (no user / no doc / inactive) log out.
+============================================================ */
+(async function boot() {
+  let saved = null;
+  try { saved = localStorage.getItem(LANG_KEY); } catch(e){}
+  const b = (navigator.language || 'en').slice(0,2);
+  LANG = SUPPORTED.includes(saved) ? saved : (SUPPORTED.includes(b) ? b : 'en');
   document.documentElement.lang = LANG;
   document.body.classList.toggle('lang-am', LANG === 'am');
 
-  startDashboard();
-});
+  const sess = readSession();
+  const hasMis = sessionStorage.getItem('loggedIn') === 'true' && sessionStorage.getItem('uid');
+  if (!isSessionRecordValid(sess) && !hasMis) {
+    try { sessionStorage.setItem('__redirectReason', 'expired'); } catch(e){}
+    window.location.replace(LOGIN_URL);
+    return;
+  }
 
-// Safety net: if auth never resolves, hide loader after 8s (already scheduled at top)
+  const cachedProfile = readCachedProfile();
+  const dashCache = readDashboardCache();
+  let rendered = false;
+
+  // Slow-network flag — banner shows "cached values" hint
+  APP._slow = false;
+  const slowTimer = setTimeout(() => { APP._slow = true; }, 3000);
+
+  const T = 15000;
+  const safe = (p) => p.then(v => ({ ok: true, v })).catch(e => ({ ok: false, e }));
+  const timed = async (p, ms, label) => {
+    let timer;
+    const timeoutPromise = new Promise((_, rej) => {
+      timer = setTimeout(() => {
+        const e = new Error(`${label || 'request'} timed out`);
+        e.code = 'deadline-exceeded';
+        rej(e);
+      }, ms);
+    });
+    try { return await Promise.race([p, timeoutPromise]); }
+    finally { clearTimeout(timer); }
+  };
+  const fetchT = (p, label) => safe(timed(p, T, label));
+
+  // Fire non-scoped calls in parallel immediately
+  const authPromise     = new Promise(r => onAuthStateChanged(auth, u => r(u)));
+  const settingsPromise = fetchT(getDoc(doc(db, 'settings', 'system')), 'settings');
+  const districtsPromise= fetchT(fetchAllNoScope('districts'), 'districts');
+  const branchesPromise = fetchT(fetchAllNoScope('branches'), 'branches');
+
+  let userDocPromise = null, custPromise = null, sharPromise = null, txnPromise = null, loanPromise = null;
+
+  if (cachedProfile) {
+    S = {
+      uid: cachedProfile.uid,
+      role: cachedProfile.role || 'viewer',
+      email: cachedProfile.email || '',
+      name: cachedProfile.name || 'User',
+      photoURL: cachedProfile.photoURL || null,
+      districtId: cachedProfile.districtId || '',
+      districtName: cachedProfile.districtName || '',
+      branchId: cachedProfile.branchId || '',
+      branchName: cachedProfile.branchName || '',
+      customerId: cachedProfile.customerId || '',
+      customerCode: cachedProfile.customerCode || '',
+      savingsBalance: num(cachedProfile.savingsBalance),
+      shares: num(cachedProfile.shares)
+    };
+    initWorkarea();
+
+    userDocPromise = fetchT(getDoc(doc(db, 'users', S.uid)), 'users');
+    custPromise    = fetchT(isMember() ? fetchMemberCustomers() : fetchAllNoScope('customers'), 'customers');
+    sharPromise    = fetchT(isMember() ? fetchMemberCollection('shares', ['customerId','memberId']) : fetchAllNoScope('shares'), 'shares');
+    txnPromise     = fetchT(scopedFetchAll('transactions', [limit(3000)]), 'transactions');
+    loanPromise    = fetchT(scopedFetchAll('loans'), 'loans');
+
+    if (dashCache) {
+      try {
+        applyDashboardData({
+          districts: dashCache.districts,
+          branches: dashCache.branches,
+          customers: dashCache.customers,
+          txns: dashCache.transactions,
+          loansRaw: dashCache.loans,
+          shareRecords: dashCache.shares
+        });
+      } catch (e) { console.warn('[cache] hydrate', e); }
+    }
+    renderShell();
+    renderMain();
+    hideLoaderNow();
+    rendered = true;
+
+  } else if (hasMis) {
+    S = {
+      uid: sessionStorage.getItem('uid'),
+      role: sessionStorage.getItem('role') || 'viewer',
+      email: sessionStorage.getItem('email') || '',
+      name: sessionStorage.getItem('userName') || 'User',
+      photoURL: null,
+      districtId:'', districtName:'', branchId:'', branchName:'',
+      customerId:'', customerCode:'', savingsBalance:0, shares:0
+    };
+    initWorkarea();
+    userDocPromise = fetchT(getDoc(doc(db, 'users', S.uid)), 'users');
+    renderShell();
+    renderMain();
+    hideLoaderNow();
+    rendered = true;
+  }
+
+  // Auth — only DEFINITIVE failure logs out
+  const user = await authPromise;
+  if (!user) {
+    try { sessionStorage.setItem('__redirectReason', 'expired'); } catch(e){}
+    clearSession(); clearCachedProfile();
+    window.location.replace(LOGIN_URL);
+    return;
+  }
+  if (S?.uid && user.uid !== S.uid) {
+    try { sessionStorage.setItem('__redirectReason', 'expired'); } catch(e){}
+    clearSession(); clearCachedProfile();
+    window.location.replace(LOGIN_URL);
+    return;
+  }
+  APP.user = user;
+
+  if (!userDocPromise) {
+    userDocPromise = fetchT(getDoc(doc(db, 'users', user.uid)), 'users');
+  }
+
+  // Await user doc — distinguish transport vs auth failure
+  const userR = await userDocPromise;
+  let authFailed = false;
+  const prevRole   = S?.role;
+  const prevName   = S?.name;
+  const prevPhoto  = S?.photoURL;
+  const prevDist   = S?.districtId;
+  const prevBranch = S?.branchId;
+
+  if (!userR.ok) {
+    // Transport failure — do NOT logout; preserve cache
+    APP._errors.users = (userR.e && userR.e.code) || 'network';
+    console.warn('[boot] users doc fetch failed:', userR.e);
+  } else if (!userR.v || !userR.v.exists()) {
+    authFailed = true;
+  } else {
+    const d = userR.v.data();
+    if (d.status === 'inactive') {
+      authFailed = true;
+    } else {
+      S = {
+        uid: user.uid, role: d.role || 'viewer', email: user.email || '',
+        name: d.fullName || d.name || (user.email ? user.email.split('@')[0] : '') || 'User',
+        photoURL: d.photoURL || null,
+        districtId: d.districtId || '', districtName: d.districtName || '',
+        branchId: d.branchId || '', branchName: d.branchName || '',
+        customerId: d.customerId || d.memberId || '',
+        customerCode: d.customerCode || d.memberCode || '',
+        savingsBalance: num(d.savingsBalance), shares: num(d.shares)
+      };
+      writeCachedProfile();
+    }
+  }
+
+  if (authFailed) {
+    try { sessionStorage.setItem('__redirectReason', 'expired'); } catch(e){}
+    clearSession(); clearCachedProfile();
+    try { await signOut(auth); } catch(e){}
+    window.location.replace(LOGIN_URL);
+    return;
+  }
+
+  // Fire scoped fetches if hasMis path skipped them
+  if (!custPromise) {
+    custPromise = fetchT(isMember() ? fetchMemberCustomers() : fetchAllNoScope('customers'), 'customers');
+    sharPromise = fetchT(isMember() ? fetchMemberCollection('shares', ['customerId','memberId']) : fetchAllNoScope('shares'), 'shares');
+    txnPromise  = fetchT(scopedFetchAll('transactions', [limit(3000)]), 'transactions');
+    loanPromise = fetchT(scopedFetchAll('loans'), 'loans');
+
+    initWorkarea();
+    renderShell();
+    renderMain();
+    hideLoaderNow();
+    rendered = true;
+  }
+
+  // Await everything
+  const [settingsR, districtsR, branchesR, customersR, sharesR, txnsR, loansR] = await Promise.all([
+    settingsPromise, districtsPromise, branchesPromise,
+    custPromise, sharPromise, txnPromise, loanPromise
+  ]);
+
+  clearTimeout(slowTimer);
+
+  // Settings
+  if (settingsR.ok && settingsR.v && settingsR.v.exists()) {
+    const sd = settingsR.v.data();
+    let m = sd.sessionTimeout != null ? Number(sd.sessionTimeout)
+          : sd.sessionTimeoutMinutes != null ? Number(sd.sessionTimeoutMinutes)
+          : DEFAULT_SESSION_MINUTES;
+    if (!isFinite(m) || m < 1) m = DEFAULT_SESSION_MINUTES;
+    if (m > 1440) m = 1440;
+    SESSION_MINUTES = Math.round(m);
+    if (sd.saccoName && String(sd.saccoName).trim()) APP.saccoName = String(sd.saccoName).trim();
+  } else if (SESSION_MINUTES == null) {
+    SESSION_MINUTES = DEFAULT_SESSION_MINUTES;
+  }
+  try {
+    const ss = readSession();
+    if (ss) { ss.minutes = SESSION_MINUTES; sessionStorage.setItem(SESSION_KEY, JSON.stringify(ss)); }
+  } catch(e){}
+  startSessionWatcher();
+
+  // Track per-collection errors
+  if (!settingsR.ok)  APP._errors.settings     = (settingsR.e  && settingsR.e.code)  || 'network';
+  if (!districtsR.ok) APP._errors.districts    = (districtsR.e && districtsR.e.code) || 'network';
+  if (!branchesR.ok)  APP._errors.branches     = (branchesR.e  && branchesR.e.code)  || 'network';
+  if (!customersR.ok) APP._errors.customers    = (customersR.e && customersR.e.code) || 'network';
+  if (!sharesR.ok)    APP._errors.shares       = (sharesR.e    && sharesR.e.code)    || 'network';
+  if (!txnsR.ok)      APP._errors.transactions = (txnsR.e      && txnsR.e.code)      || 'network';
+  if (!loansR.ok)     APP._errors.loans        = (loansR.e     && loansR.e.code)     || 'network';
+
+  const scopeChanged =
+    (prevRole   != null && prevRole   !== S.role)       ||
+    (prevDist   != null && prevDist   !== S.districtId) ||
+    (prevBranch != null && prevBranch !== S.branchId);
+
+  let finalCust = customersR.ok ? customersR.v : undefined;
+  let finalShar = sharesR.ok    ? sharesR.v    : undefined;
+  let finalTxn  = txnsR.ok      ? txnsR.v      : undefined;
+  let finalLoan = loansR.ok     ? loansR.v     : undefined;
+
+  if (scopeChanged && rendered) {
+    try {
+      const [c2, s2, t2, l2] = await Promise.all([
+        fetchT(isMember() ? fetchMemberCustomers() : fetchAllNoScope('customers'), 'customers'),
+        fetchT(isMember() ? fetchMemberCollection('shares', ['customerId','memberId']) : fetchAllNoScope('shares'), 'shares'),
+        fetchT(scopedFetchAll('transactions', [limit(3000)]), 'transactions'),
+        fetchT(scopedFetchAll('loans'), 'loans')
+      ]);
+      if (c2.ok) finalCust = c2.v;
+      if (s2.ok) finalShar = s2.v;
+      if (t2.ok) finalTxn  = t2.v;
+      if (l2.ok) finalLoan = l2.v;
+    } catch (e) { console.warn('[boot] scope refetch', e); }
+  }
+
+  // Apply only successful collections — cache-safe
+  const partial = {};
+  if (districtsR.ok) partial.districts = districtsR.v;
+  if (branchesR.ok)  partial.branches  = branchesR.v;
+  if (finalCust !== undefined) partial.customers = finalCust;
+  if (finalShar !== undefined) partial.shareRecords = finalShar;
+  if (finalTxn !== undefined)  partial.txns = finalTxn;
+  if (finalLoan !== undefined) partial.loansRaw = finalLoan;
+
+  applyDashboardData(partial);
+
+  // Persist cache only if all core collections refreshed — keeps last consistent snapshot
+  const fullyRefreshed =
+    districtsR.ok && branchesR.ok && finalCust !== undefined && finalTxn !== undefined;
+  if (fullyRefreshed) {
+    writeDashboardCache({
+      districts:    partial.districts || APP.districts,
+      branches:     partial.branches  || APP.branches,
+      customers:    finalCust,
+      transactions: finalTxn,
+      loans:        finalLoan !== undefined ? finalLoan : (APP._rawLoans || []),
+      shares:       finalShar !== undefined ? finalShar : APP.shareRecords
+    });
+  }
+
+  // Render strategy
+  const profileChanged =
+    (prevRole  != null && prevRole  !== S.role) ||
+    (prevName  != null && prevName  !== S.name) ||
+    (prevPhoto != null && prevPhoto !== S.photoURL);
+
+  if (!rendered) {
+    initWorkarea();
+    renderShell();
+    renderMain();
+    hideLoaderNow();
+  } else if (profileChanged || scopeChanged) {
+    initWorkarea();
+    renderShell();
+    renderMain();
+  } else {
+    renderAll(); // fast path — data updated, only re-render stats/charts/tables
+  }
+
+  // Surface partial-failure banner if any collection failed
+  if (Object.keys(APP._errors).length > 0) {
+    renderDiagnostics();
+  }
+})();
 </script>
 </body>
 </html>
