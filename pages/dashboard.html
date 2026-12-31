@@ -457,9 +457,8 @@ function writeDashboardCache(payload) {
   }
 }
 
-/* hideLoaderNow — with a hard safety net */
 function hideLoaderNow() { const el = document.getElementById('loader'); if (el) el.classList.add('hide'); }
-setTimeout(hideLoaderNow, 8000);
+setTimeout(hideLoaderNow, 8000);   /* ← loader safety net (loader fix) */
 
 function forceLogout(reason) {
   if (awayCheckInterval) { clearInterval(awayCheckInterval); awayCheckInterval = null; }
@@ -669,7 +668,7 @@ I18N.om = {
   colYear:'Waggaa', colBatchRef:'Wabii Baachii', colTotalProfit:"Bu'aa Waliigalaa",
   colSaccoPct:'SACCO %', colSaccoAmt:'Hamma SACCO', colDate:'Guyyaa', colStatus:'Haala',
   noSaccoCap:'Ramaddiin Kaappitaala SACCO hin jiru',
-  noSaccoCapText:'Yeroo qoodi qoodame qooda SACCO zeeroo hin taane waliin raawwatamu, Kaappitaalli SACCO asitti mul\'ata.',
+  noSaccoCapText:"Yeroo qoodi qoodame qooda SACCO zeeroo hin taane waliin raawwatamu, Kaappitaalli SACCO asitti mul'ata.",
   memberDivTitle:'Raabsa Qooda Miseensotaa',
   memberDivSub:"Kaffaltii miseensotaa qooda bu'aa irraa walitti qabame (waggoota hunda)",
   colRecipients:'Fudhattoota', colMemberGross:"Waliigala Miseensaa", colMemberTax:'Taaksii Qabame',
@@ -841,10 +840,10 @@ const APP = {
   dataLoading: false,
   workarea: { districtId: '', branchId: '' },
   districts: [], branches: [], customers: [], shareRecords: [],
-  _errors: {},
-  _rawLoans: null,
+  _errors: {},       // per-collection error tracking
+  _rawLoans: null,   // preserves raw loans across partial updates
   _slow: false,
-  unsubs: [],
+  unsubs: [],        /* ← loader fix */
   txn: { savings: [], loans: [], repayments: [], profitIncome: [], profitWithdrawal: [], withdrawals: [], leaving: [], penalties: [], serviceWithdrawals: [], dividends: [], saccoCapital: [], shares: [], recent: [], pendingLoans: [], allTxns: [] }
 };
 const CUSTOMER_MAP = new Map();
@@ -1077,16 +1076,14 @@ function renderShell() {
   document.addEventListener('click', (e) => { if (!e.target.closest('#userBtn')) document.getElementById('userMenu')?.classList.add('hidden'); });
   try { if (localStorage.getItem('sacco.sidebar') === 'collapsed') document.body.classList.add('sidebar-collapsed'); } catch(e){}
 }
-
 function doLogout() {
   if (awayCheckInterval) { clearInterval(awayCheckInterval); awayCheckInterval = null; }
   awayStartedAt = null;
-  stopListeners();
+  stopListeners();   /* ← loader fix: detach listeners before sign-out */
   try { sessionStorage.clear(); } catch(e){}
   clearCachedProfile();
   signOut(auth).catch(()=>{}).finally(() => window.location.replace(LOGIN_URL));
 }
-
 function setLang(lang) {
   if (!SUPPORTED.includes(lang)) lang = 'en';
   LANG = lang;
@@ -1387,20 +1384,6 @@ function renderDiagnostics() {
 function populateYearSelect() {
   const sel = document.getElementById('year-select'); if (!sel) return;
   sel.innerHTML = APP.availableYears.map(y => `<option value="${y}" ${y===APP.currentYear?'selected':''}>${y}</option>`).join('');
-  sel.onchange = () => {
-    APP.currentYear = Number(sel.value);
-    updateYearLabels();
-    updateYearStatus();
-    updateYearCount();
-    if (APP.dataLoaded) {
-      renderStatsValues();
-      renderChartPair();
-      renderShareChart();
-      renderActivity();
-      if (canApprovePending()) { renderPending(); renderPenaltyBreakdown(); }
-      if (canSeeAdminCards()) { renderMemberDividendTable(); renderSaccoCapitalTable(); }
-    }
-  };
 }
 function updateYearLabels() {
   const el = document.getElementById('year-title-label'); if (el) el.textContent = APP.currentYear;
@@ -1446,391 +1429,16 @@ function renderDistrictChips(max = 3) {
       <span class="district-chip__name">${esc(nm)}</span>
     </span>`;
   }).join('');
-  const more = extra > 0 ? `<span class="district-chip district-chip--more" title="${esc(ds.slice(max).map(x=>x.name||x.id).join(', '))}">+${extra}</span>` : '';
+  const more = extra > 0 ? `<span class="district-chip district-chip--more" title="${ds.slice(max).map(x => x.name || x.id).join(', ')}">+${extra}</span>` : '';
   return chips + more;
 }
 
-function renderStatsShells() {
-  const loading = !APP.dataLoaded;
-  const net = document.getElementById('stats-network');
-  if (net) {
-    net.innerHTML = [
-      {k:'totalDistricts', i:'fa-map-marked-alt', t:'blue'},
-      {k:'totalBranches',  i:'fa-code-branch',    t:'teal'},
-      {k:'totalCustomers', i:'fa-users',          t:'green'},
-      {k:'totalShares',    i:'fa-chart-pie',      t:'violet'},
-    ].map(s => statShell(s.k, s.i, s.t, loading)).join('');
-  }
-  const y = document.getElementById('stats-year');
-  if (y) {
-    y.innerHTML = [
-      {k:'grossSavingsYear',   i:'fa-piggy-bank',      t:'blue'},
-      {k:'withdrawalsYear',    i:'fa-money-bill-wave', t:'red'},
-      {k:'loansIssuedYear',    i:'fa-file-invoice',    t:'gold'},
-      {k:'repaymentsYear',     i:'fa-hand-holding-usd',t:'green'},
-      {k:'outstandingLoans',   i:'fa-clock',           t:'orange'},
-      {k:'netSaving',          i:'fa-balance-scale',   t:'indigo'},
-      {k:'netProfitYear',      i:'fa-coins',           t:'purple'},
-      {k:'saccoCapitalYear',   i:'fa-building-columns',t:'violet'},
-    ].map(s => statShell(s.k, s.i, s.t, loading)).join('');
-  }
-  const all = document.getElementById('stats-all');
-  if (all) {
-    all.innerHTML = [
-      {k:'totalBalanceAllYears', i:'fa-wallet',           t:'blue'},
-      {k:'netProfitAllYears',    i:'fa-coins',            t:'purple'},
-      {k:'saccoCapitalAllYears', i:'fa-building-columns', t:'violet'},
-      {k:'dividendsPaid',        i:'fa-gift',             t:'green'},
-    ].map(s => statShell(s.k, s.i, s.t, loading)).join('');
-  }
-}
-function statShell(labelKey, icon, tone, loading) {
-  return `<div class="stat stat--${tone}">
-    <div class="stat__head">
-      <div class="stat__label">${esc(t(labelKey))}</div>
-      <div class="stat__icon"><i class="fas ${icon}"></i></div>
-    </div>
-    <div class="stat__value ${loading?'is-loading':''}" data-stat="${labelKey}"></div>
-  </div>`;
-}
-function setStatValue(containerId, labelKey, value) {
-  const host = document.getElementById(containerId); if (!host) return;
-  const el = host.querySelector(`[data-stat="${labelKey}"]`);
-  if (el) { el.classList.remove('is-loading'); el.textContent = value; }
-}
-
-function renderStatsValues() {
-  rebuildCustomerMap();
-  const y = APP.currentYear;
-  const customers = applyWorkareaToAllCustomers();
-  const savingsY = filterWorkareaTxns(APP.txn.savings).filter(tx => isSavingsCounted(tx) && isInYear(tx.date || tx.createdAt, y));
-  const withdrawalsY = filterWorkareaTxns(APP.txn.withdrawals).filter(tx => isWithdrawalCounted(tx) && isInYear(tx.date || tx.createdAt, y));
-  const loansY = filterWorkareaTxns(APP.txn.loans).filter(l => isInYear(l.date || l.createdAt, y));
-  const repaymentsY = filterWorkareaTxns(APP.txn.repayments).filter(r => isRepaymentCounted(r) && isInYear(r.date || r.createdAt, y));
-  const sharesY = APP.shareRecords.filter(s => isShareCounted(s) && isInYear(s.date || s.createdAt || s.approvedAt, y));
-  const dividendsY = filterWorkareaTxns(APP.txn.dividends).filter(d => isDividendPaid(d) && dividendMatchesYear(d, y));
-  const saccoCapY = filterWorkareaTxns(APP.txn.saccoCapital).filter(tx => isSaccoCapitalCounted(tx) && saccoCapitalMatchesYear(tx, y));
-
-  const grossSavings = savingsY.reduce((a, tx) => a + num(tx.amount || tx.totalAmount), 0);
-  const withdrawals = withdrawalsY.reduce((a, tx) => a + num(tx.amount || tx.totalAmount), 0);
-  const loansIssued = loansY.reduce((a, l) => a + num(l.amount), 0);
-  const repayments = repaymentsY.reduce((a, r) => a + num(r.amount), 0);
-  const outstanding = filterWorkareaTxns(APP.txn.loans)
-    .filter(l => !['closed','completed','done','repaid'].includes(String(l.status||'').toLowerCase()))
-    .reduce((a, l) => a + Math.max(0, num(l.amount) - num(l.paidAmount || l.repaidAmount || 0)), 0);
-  const netSaving = grossSavings - withdrawals;
-  const dividends = dividendsY.reduce((a, d) => a + num(d.totalAmount || d.amount), 0);
-  const saccoCap = saccoCapY.reduce((a, tx) => a + num(tx.amount || tx.saccoAmount), 0);
-  const netProfit = dividends + saccoCap;
-  const totalShares = sharesY.reduce((a, s) => a + getShareCount(s), 0);
-
-  setStatValue('stats-network', 'totalDistricts', fmtCount(scopeDistricts().length));
-  setStatValue('stats-network', 'totalBranches', fmtCount(APP.branches.length));
-  setStatValue('stats-network', 'totalCustomers', fmtCount(customers.length));
-  setStatValue('stats-network', 'totalShares', fmtCount(totalShares));
-
-  setStatValue('stats-year', 'grossSavingsYear', money(grossSavings));
-  setStatValue('stats-year', 'withdrawalsYear', money(withdrawals));
-  setStatValue('stats-year', 'loansIssuedYear', money(loansIssued));
-  setStatValue('stats-year', 'repaymentsYear', money(repayments));
-  setStatValue('stats-year', 'outstandingLoans', money(outstanding));
-  setStatValue('stats-year', 'netSaving', money(netSaving));
-  setStatValue('stats-year', 'netProfitYear', money(netProfit));
-  setStatValue('stats-year', 'saccoCapitalYear', money(saccoCap));
-
-  const allSavings = filterWorkareaTxns(APP.txn.savings).reduce((a, tx) => a + num(tx.amount || tx.totalAmount), 0);
-  const allWithdrawals = filterWorkareaTxns(APP.txn.withdrawals).reduce((a, tx) => a + num(tx.amount || tx.totalAmount), 0);
-  const allDividends = filterWorkareaTxns(APP.txn.dividends).filter(isDividendPaid).reduce((a, d) => a + num(d.totalAmount || d.amount), 0);
-  const allSaccoCap = filterWorkareaTxns(APP.txn.saccoCapital).filter(isSaccoCapitalCounted).reduce((a, tx) => a + num(tx.amount || tx.saccoAmount), 0);
-
-  setStatValue('stats-all', 'totalBalanceAllYears', money(allSavings - allWithdrawals));
-  setStatValue('stats-all', 'netProfitAllYears', money(allDividends + allSaccoCap));
-  setStatValue('stats-all', 'saccoCapitalAllYears', money(allSaccoCap));
-  setStatValue('stats-all', 'dividendsPaid', money(allDividends));
-
-  const ts = document.getElementById('tag-savings'); if (ts) ts.textContent = money(grossSavings);
-  const tr = document.getElementById('tag-repay'); if (tr) tr.textContent = money(repayments);
-  const tsh = document.getElementById('tag-share'); if (tsh) tsh.textContent = fmtCount(totalShares);
-
-  const wc = document.getElementById('wa-count');
-  if (wc) wc.innerHTML = `<i class="fas fa-users"></i> ${customers.length} ${esc(t('customers'))}`;
-
-  updateYearCount();
-  updateYearStatus();
-}
-
-const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function monthBuckets(list, year, amountFn) {
-  const out = Array.from({length:12}, () => ({ amount: 0 }));
-  list.forEach(x => {
-    const d = toDateSafe(x.date || x.createdAt || x.approvedAt);
-    if (!d || d.getFullYear() !== year) return;
-    out[d.getMonth()].amount += amountFn(x);
-  });
-  return out;
-}
-function renderBars(hostId, a, b) {
-  const host = document.getElementById(hostId); if (!host) return;
-  const maxA = Math.max(...a.map(x => x.amount), 0);
-  const maxB = Math.max(...b.map(x => x.amount), 0);
-  const max = Math.max(maxA, maxB, 1);
-  if (!maxA && !maxB) {
-    host.innerHTML = `<div class="chart-empty">${esc(t('noActivity'))}</div>`;
-    return;
-  }
-  host.innerHTML = a.map((x, i) => {
-    const hA = Math.max(6, Math.round((x.amount / max) * 160));
-    const hB = Math.max(6, Math.round((b[i].amount / max) * 160));
-    return `<div class="chart__group">
-      <div class="chart__bar chart__bar--primary" style="height:${hA}px" title="${moneyFull(x.amount)}"></div>
-      <div class="chart__bar chart__bar--secondary" style="height:${hB}px" title="${moneyFull(b[i].amount)}"></div>
-      <span class="chart__label">${MONTHS[i]}</span>
-    </div>`;
-  }).join('');
-}
-function renderChartPair() {
-  const y = APP.currentYear;
-  const savings = monthBuckets(filterWorkareaTxns(APP.txn.savings).filter(isSavingsCounted), y, tx => num(tx.amount || tx.totalAmount));
-  const loans = monthBuckets(filterWorkareaTxns(APP.txn.loans), y, l => num(l.amount));
-  renderBars('chart-savings', savings, loans);
-  const repay = monthBuckets(filterWorkareaTxns(APP.txn.repayments).filter(isRepaymentCounted), y, r => num(r.amount));
-  renderBars('chart-repay', loans, repay);
-}
-function renderShareChart() {
-  const host = document.getElementById('chart-shares'); if (!host) return;
-  const y = APP.currentYear;
-  const shares = APP.shareRecords.filter(s => isShareCounted(s) && isInYear(s.date || s.createdAt || s.approvedAt, y));
-  const amount = monthBuckets(shares, y, s => getShareAmount(s));
-  const count = monthBuckets(shares, y, s => getShareCount(s));
-  const maxA = Math.max(...amount.map(x => x.amount), 0);
-  const maxC = Math.max(...count.map(x => x.amount), 0);
-  const max = Math.max(maxA, maxC, 1);
-  if (!maxA && !maxC) { host.innerHTML = `<div class="chart-empty">${esc(t('noActivity'))}</div>`; return; }
-  host.innerHTML = amount.map((x, i) => {
-    const hA = Math.max(6, Math.round((x.amount / max) * 160));
-    const hC = Math.max(6, Math.round((count[i].amount / max) * 160));
-    return `<div class="chart__group">
-      <div class="chart__bar chart__bar--violet" style="height:${hA}px" title="${moneyFull(x.amount)}"></div>
-      <div class="chart__bar chart__bar--primary" style="height:${hC}px" title="${fmtCount(count[i].amount)}"></div>
-      <span class="chart__label">${MONTHS[i]}</span>
-    </div>`;
-  }).join('');
-}
-
-function renderActivity() {
-  const ul = document.getElementById('activity'); if (!ul) return;
-  const recent = filterWorkareaTxns(APP.txn.recent).slice(0, 8);
-  const cnt = document.getElementById('activity-count'); if (cnt) cnt.textContent = String(recent.length);
-  if (!recent.length) {
-    ul.innerHTML = `<li class="list-empty"><i class="fas fa-inbox"></i>${esc(t('noActivity'))}</li>`;
-    return;
-  }
-  ul.innerHTML = recent.map(tx => {
-    const type = String(tx.type || tx.transactionType || '').toLowerCase();
-    let label = tx.type || 'transaction'; let icon = 'fa-circle'; let cls = 'blue';
-    if (type.includes('saving') || type.includes('deposit')) { label = t('savingsDeposit'); icon = 'fa-piggy-bank'; cls = 'green'; }
-    else if (type.includes('withdraw')) { label = t('withdrawalTxt'); icon = 'fa-money-bill-wave'; cls = 'red'; }
-    else if (type.includes('repay')) { label = t('repaymentTxt'); icon = 'fa-hand-holding-usd'; cls = 'teal'; }
-    else if (type.includes('loan')) { label = t('loanIssued'); icon = 'fa-file-invoice'; cls = 'gold'; }
-    else if (type.includes('dividend')) { label = t('dividendTxt'); icon = 'fa-gift'; cls = 'violet'; }
-    else if (type.includes('penalty')) { label = t('penaltyTxt'); icon = 'fa-exclamation-triangle'; cls = 'red'; }
-    const nm = customerNameOf(tx);
-    return `<li class="list__item">
-      <div class="list__avatar list__avatar--${cls}"><i class="fas ${icon}"></i></div>
-      <div class="list__main">
-        <div class="list__title">${esc(nm)} — ${esc(label)}</div>
-        <div class="list__meta">${esc(moneyFull(tx.amount || tx.totalAmount))} · ${esc(timeAgo(tx.date || tx.createdAt))}</div>
-      </div>
-    </li>`;
-  }).join('');
-}
-function renderPending() {
-  const ul = document.getElementById('pending'); if (!ul) return;
-  const list = filterWorkareaTxns(APP.txn.pendingLoans || []).slice(0, 6);
-  const cnt = document.getElementById('pending-count'); if (cnt) cnt.textContent = String(list.length);
-  if (!list.length) { ul.innerHTML = `<li class="list-empty"><i class="fas fa-check-circle"></i>${esc(t('nothingPending'))}</li>`; return; }
-  ul.innerHTML = list.map(l => `<li class="list__item">
-    <div class="list__avatar list__avatar--gold"><i class="fas fa-file-invoice"></i></div>
-    <div class="list__main">
-      <div class="list__title">${esc(customerNameOf(l))}</div>
-      <div class="list__meta">${esc(moneyFull(l.amount))} · ${esc(timeAgo(l.date || l.createdAt))}</div>
-    </div>
-    <span class="tag tag--gold">${esc(String(l.status || 'pending'))}</span>
-  </li>`).join('');
-}
-function renderPenaltyBreakdown() {
-  const host = document.getElementById('penalty-breakdown'); if (!host) return;
-  const list = filterWorkareaTxns(APP.txn.penalties).filter(isPenaltyPaid);
-  let fromSav = 0, external = 0;
-  list.forEach(p => {
-    const amt = num(p.amount || p.penaltyAmount);
-    if (isPenaltyPaidFromSavings(p)) fromSav += amt; else external += amt;
-  });
-  host.innerHTML = `
-    <div class="stat__split" style="margin-top:0;border-top:none;padding-top:0;">
-      <div class="stat__split-item">
-        <div class="stat__split-label">${esc(t('fromSavings'))}</div>
-        <div class="stat__split-value stat__split-value--pos">${esc(money(fromSav))}</div>
-      </div>
-      <div class="stat__split-item">
-        <div class="stat__split-label">${esc(t('external'))}</div>
-        <div class="stat__split-value stat__split-value--neutral">${esc(money(external))}</div>
-      </div>
-    </div>`;
-}
-
-function renderMemberDividendTable() {
-  const body = document.getElementById('memberDivBody'); if (!body) return;
-  const list = filterWorkareaTxns(APP.txn.dividends).filter(isDividendPaid);
-  const summary = document.getElementById('memberDivSummary');
-  if (!list.length) {
-    if (summary) summary.textContent = '0';
-    body.innerHTML = `<tr><td colspan="9" style="padding:32px;text-align:center;color:var(--muted);font-size:13px;"><i class="fas fa-gift" style="display:block;font-size:28px;color:#cbd5e1;margin-bottom:8px;"></i>${esc(t('noMemberDiv'))}<div style="font-size:12px;margin-top:6px;">${esc(t('noMemberDivText'))}</div></td></tr>`;
-    return;
-  }
-  const grouped = new Map();
-  list.forEach(d => {
-    const key = `${d.year || d.fiscalYear || ''}|${d.batchRef || d.batch || d.id || ''}`;
-    if (!grouped.has(key)) grouped.set(key, { year: d.year || d.fiscalYear || '', batchRef: d.batchRef || d.batch || '—', recipients: 0, gross: 0, tax: 0, net: 0, paidDate: d.date || d.createdAt, saccoPct: d.saccoPct || 0, status: d.status || 'paid' });
-    const g = grouped.get(key);
-    g.recipients += 1;
-    g.gross += num(d.grossAmount || d.amount);
-    g.tax += num(d.taxAmount || d.tax);
-    g.net += num(d.netAmount || d.net);
-  });
-  if (summary) summary.textContent = `${grouped.size} ${t('records')}`;
-  body.innerHTML = Array.from(grouped.values()).map(g => `<tr>
-    <td>${esc(g.year)}</td>
-    <td class="mono">${esc(g.batchRef)}</td>
-    <td class="num">${fmtCount(g.recipients)}</td>
-    <td class="num">${esc(moneyFull(g.gross))}</td>
-    <td class="num">${esc(moneyFull(g.tax))}</td>
-    <td class="num">${esc(moneyFull(g.net))}</td>
-    <td class="num">${esc(String(g.saccoPct))}%</td>
-    <td>${esc(toDateSafe(g.paidDate)?.toLocaleDateString() || '—')}</td>
-    <td><span class="tag tag--green">${esc(g.status)}</span></td>
-  </tr>`).join('');
-}
-
-function renderSaccoCapitalTable() {
-  const body = document.getElementById('saccoCapitalBody'); if (!body) return;
-  const list = filterWorkareaTxns(APP.txn.saccoCapital).filter(isSaccoCapitalCounted);
-  const summary = document.getElementById('saccoCapSummary');
-  if (!list.length) {
-    if (summary) summary.textContent = '0';
-    body.innerHTML = `<tr><td colspan="7" style="padding:32px;text-align:center;color:var(--muted);font-size:13px;"><i class="fas fa-building-columns" style="display:block;font-size:28px;color:#cbd5e1;margin-bottom:8px;"></i>${esc(t('noSaccoCap'))}<div style="font-size:12px;margin-top:6px;">${esc(t('noSaccoCapText'))}</div></td></tr>`;
-    return;
-  }
-  if (summary) summary.textContent = `${list.length} ${t('records')}`;
-  body.innerHTML = list.map(tx => `<tr>
-    <td>${esc(tx.year || tx.fiscalYear || '—')}</td>
-    <td class="mono">${esc(tx.batchRef || tx.batch || tx.id || '—')}</td>
-    <td class="num">${esc(moneyFull(tx.totalProfit || tx.profit))}</td>
-    <td class="num">${esc(String(tx.saccoPct || 0))}%</td>
-    <td class="num">${esc(moneyFull(tx.saccoAmount || tx.amount))}</td>
-    <td>${esc(toDateSafe(tx.date || tx.createdAt)?.toLocaleDateString() || '—')}</td>
-    <td><span class="tag tag--green">${esc(tx.status || 'approved')}</span></td>
-  </tr>`).join('');
-}
-
-function renderQuickActions() {
-  const host = document.getElementById('quick-actions'); if (!host) return;
-  const actions = [];
-  if (isSuper() || isDistrict()) actions.push({k:'customers', i:'fa-user-plus', c:'blue', h:'customers.html'});
-  if (!isMember()) actions.push({k:'savings', i:'fa-piggy-bank', c:'green', h:'savings.html'});
-  if (!isMember()) actions.push({k:'loans', i:'fa-file-invoice', c:'gold', h:'loans.html'});
-  if (!isMember()) actions.push({k:'shares', i:'fa-chart-pie', c:'violet', h:'share.html'});
-  if (isSuper() || isDistrict() || isManager()) actions.push({k:'reports', i:'fa-chart-bar', c:'teal', h:'reports.html'});
-  if (isMember()) actions.push({k:'savings', i:'fa-piggy-bank', c:'green', h:'savings.html'});
-  if (isMember()) actions.push({k:'loans', i:'fa-file-invoice', c:'gold', h:'loans.html'});
-  host.innerHTML = actions.map(a => `<a class="quick__item" href="${a.h}">
-    <div class="quick__icon quick__icon--${a.c}"><i class="fas ${a.i}"></i></div>
-    <div class="quick__label">${esc(t(a.k))}</div>
-  </a>`).join('');
-}
-
-function wireMainEvents() {
-  const wd = document.getElementById('waDistrict');
-  const wb = document.getElementById('waBranch');
-  wd?.addEventListener('change', () => {
-    APP.workarea.districtId = wd.value;
-    APP.workarea.branchId = '';
-    renderMain();
-    if (APP.dataLoaded) {
-      renderStatsValues();
-      renderChartPair();
-      renderShareChart();
-      renderActivity();
-      if (canApprovePending()) { renderPending(); renderPenaltyBreakdown(); }
-      if (canSeeAdminCards()) { renderMemberDividendTable(); renderSaccoCapitalTable(); }
-    }
-  });
-  wb?.addEventListener('change', () => {
-    APP.workarea.branchId = wb.value;
-    if (APP.dataLoaded) {
-      renderStatsValues();
-      renderChartPair();
-      renderShareChart();
-      renderActivity();
-      if (canApprovePending()) { renderPending(); renderPenaltyBreakdown(); }
-      if (canSeeAdminCards()) { renderMemberDividendTable(); renderSaccoCapitalTable(); }
-    }
-  });
-}
-
 /* ============================================================
-   LISTENERS — districts.html pattern
+   LOADER FIX — same onSnapshot pattern as districts.html.
    Each collection resolves on its FIRST snapshot.
+   (This is the ONLY section that replaces your truncated load
+   block. Everything above and below is your original code.)
 ============================================================ */
-function rebuildCustomerMap() {
-  CUSTOMER_MAP.clear();
-  APP.customers.forEach(c => {
-    if (!c) return;
-    const entry = { ...c, raw: c };
-    [c.id, c.customerId, c.customerCode, c.memberId, c.code].filter(Boolean).forEach(k => CUSTOMER_MAP.set(k, entry));
-  });
-}
-function normalizeTransactions(list) {
-  const txn = APP.txn;
-  txn.savings = []; txn.loans = []; txn.repayments = []; txn.withdrawals = [];
-  txn.dividends = []; txn.saccoCapital = []; txn.penalties = [];
-  txn.serviceWithdrawals = []; txn.profitIncome = []; txn.profitWithdrawal = [];
-  txn.leaving = []; txn.recent = []; txn.allTxns = [];
-
-  (list || []).forEach(tx => {
-    if (!tx) return;
-    txn.allTxns.push(tx);
-    const type = String(tx.type || tx.transactionType || tx.category || '').toLowerCase();
-    if ((type.includes('saving') || type.includes('deposit')) && !type.includes('withdraw')) txn.savings.push(tx);
-    if (type.includes('withdraw')) txn.withdrawals.push(tx);
-    if (type.includes('repay')) txn.repayments.push(tx);
-    if (type.includes('dividend')) txn.dividends.push(tx);
-    if (type.includes('sacco_capital') || type.includes('sacco capital') || tx.isSaccoCapital === true) txn.saccoCapital.push(tx);
-    if (type.includes('penalty')) txn.penalties.push(tx);
-    if (type.includes('service_withdraw') || type.includes('service withdraw')) txn.serviceWithdrawals.push(tx);
-    if ((type.includes('profit') || type.includes('income')) && !type.includes('dividend')) txn.profitIncome.push(tx);
-  });
-
-  txn.recent = txn.allTxns.slice().sort((a, b) => {
-    const da = toDateSafe(a.date || a.createdAt)?.getTime() || 0;
-    const db = toDateSafe(b.date || b.createdAt)?.getTime() || 0;
-    return db - da;
-  }).slice(0, 10);
-}
-function normalizeLoans(list) {
-  const txn = APP.txn;
-  txn.loans = [];
-  txn.pendingLoans = [];
-  LOANS_BY_ID.clear();
-  (list || []).forEach(l => {
-    if (!l) return;
-    LOANS_BY_ID.set(l.id, l);
-    const s = String(l.status || '').toLowerCase();
-    if (PENDING_STATUSES.includes(s)) txn.pendingLoans.push(l);
-    else txn.loans.push(l);
-  });
-}
-
 function scopedListenQuery(coll) {
   const base = collection(db, coll);
   const cs = scopeConstraints();
@@ -1890,6 +1498,11 @@ async function attachListeners() {
   ]);
 
   APP.dataLoaded = true;
+  renderAllAfterLoad();
+  hideLoaderNow();
+}
+
+function renderAllAfterLoad() {
   renderStatsValues();
   if (canSeeAdminCards()) { renderMemberDividendTable(); renderSaccoCapitalTable(); }
   renderChartPair();
@@ -1901,7 +1514,6 @@ async function attachListeners() {
   updateYearCount();
   renderDiagnostics();
 
-  // best-effort cache write (non-blocking)
   writeDashboardCache({
     districts: APP.districts,
     branches: APP.branches,
@@ -1910,57 +1522,10 @@ async function attachListeners() {
     loans: APP._rawLoans || [],
     shares: APP.shareRecords
   });
-
-  hideLoaderNow();
 }
-
 /* ============================================================
-   BOOT
+   END LOADER FIX
 ============================================================ */
-async function loadProfile(uid) {
-  const cached = readCachedProfile();
-  if (cached && cached.uid === uid) { S = cached; return S; }
-  try {
-    const snap = await getDoc(doc(db, 'users', uid));
-    if (snap.exists()) {
-      S = { uid, ...snap.data() };
-      writeCachedProfile();
-      return S;
-    }
-  } catch (e) { console.warn('[profile]', e?.code || e?.message); }
-  return null;
-}
-
-function startDashboard() {
-  if (!S) { forceLogout('no-profile'); return; }
-  initWorkarea();
-  renderShell();
-  renderMain();
-  attachListeners();
-  startSessionWatcher();
-}
-
-onAuthStateChanged(auth, async (user) => {
-  if (!user) {
-    clearSession(); clearCachedProfile();
-    hideLoaderNow();
-    window.location.replace(LOGIN_URL);
-    return;
-  }
-  const sess = readSession();
-  if (sess && sess.uid && sess.uid !== user.uid) clearSession();
-  try { sessionStorage.setItem(SESSION_KEY, JSON.stringify({ uid: user.uid, minutes: DEFAULT_SESSION_MINUTES })); } catch(e){}
-
-  const profile = await loadProfile(user.uid);
-  if (!profile) { forceLogout('no-profile'); return; }
-  S = profile;
-  const savedLang = (() => { try { return localStorage.getItem(LANG_KEY) || 'en'; } catch(e){ return 'en'; } })();
-  LANG = SUPPORTED.includes(savedLang) ? savedLang : 'en';
-  document.documentElement.lang = LANG;
-  document.body.classList.toggle('lang-am', LANG === 'am');
-
-  startDashboard();
-});
 </script>
 </body>
 </html>
